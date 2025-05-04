@@ -54,6 +54,7 @@ import StandardEditorDemo from "@/pages/standard-editor-demo";
 import EnhancedStandardsComparisonPage from "@/pages/enhanced-standards-comparison";
 import EnhancedTestWorkflowPage from "@/pages/enhanced-test-workflow";
 import StandardsEnhancedManagementPage from "@/pages/standards-enhanced-management";
+import ProductStandardsComparisonPage from "@/pages/product-standards-comparison";
 
 function Router() {
   return (
@@ -99,6 +100,7 @@ function Router() {
       <ProtectedRoute path="/standard-editor-demo" component={StandardEditorDemo} />
       <ProtectedRoute path="/standards/enhanced-comparison" component={EnhancedStandardsComparisonPage} />
       <ProtectedRoute path="/standards/enhanced-management" component={StandardsEnhancedManagementPage} />
+      <ProtectedRoute path="/standards/product-comparison" component={ProductStandardsComparisonPage} />
       <ProtectedRoute path="/test-workflow/enhanced" component={EnhancedTestWorkflowPage} />
       <Route>{() => <NotFound />}</Route>
     </Switch>

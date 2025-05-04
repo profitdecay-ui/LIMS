@@ -18,8 +18,9 @@ import {
 } from "@/components/ui/select";
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Filter, FileText, RefreshCcw } from 'lucide-react';
+import { Search, Plus, Filter, FileText, RefreshCcw, GitCompare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useLocation } from 'wouter';
 import NewStandardForm from '../components/standards/NewStandardForm';
 import StandardDetailDialog from '../components/standards/StandardDetailDialog';
 import { MainLayout } from '@/components/layout';
@@ -31,6 +32,7 @@ export default function StandardsPage() {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedStandardId, setSelectedStandardId] = useState<number | undefined>(undefined);
   const { toast } = useToast();
+  const [location, setLocation] = useLocation();
 
   // Define Standard type
   interface Standard {
@@ -148,10 +150,19 @@ export default function StandardsPage() {
               Manage product specifications, testing methods, and quality standards
             </p>
           </div>
-          <Button onClick={handleCreateNew}>
-            <Plus className="mr-2 h-4 w-4" />
-            New Standard
-          </Button>
+          <div className="flex space-x-3">
+            <Button 
+              variant="outline" 
+              onClick={() => setLocation('/standards/product-comparison')}
+            >
+              <GitCompare className="mr-2 h-4 w-4" />
+              Compare Product Standards
+            </Button>
+            <Button onClick={handleCreateNew}>
+              <Plus className="mr-2 h-4 w-4" />
+              New Standard
+            </Button>
+          </div>
         </div>
 
         <Card className="mb-6">
