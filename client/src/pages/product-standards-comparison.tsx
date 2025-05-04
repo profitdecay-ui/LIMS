@@ -62,9 +62,9 @@ export default function ProductStandardsComparisonPage() {
   
   // Fetch standards
   const { data: standards = [], isLoading: standardsLoading, error: standardsError } = useQuery<Standard[]>({
-    queryKey: ['standards'],
+    queryKey: ['standards-comparison'],
     queryFn: async () => {
-      const response = await fetch('/api/standards');
+      const response = await fetch('/api/standards/comparison');
       if (!response.ok) throw new Error('Failed to fetch standards');
       return response.json();
     },

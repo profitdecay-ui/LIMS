@@ -4,6 +4,28 @@ import { SQLiteStorage } from './sqlite-storage';
 import { IStorage } from './storage';
 
 export function registerStandardsRoutes(app: Express, storage: IStorage) {
+  // API cho trang so sánh tiêu chuẩn của các sản phẩm
+  app.get('/api/standards/comparison', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      // Lấy danh sách tất cả tiêu chuẩn
+      const standards = await storage.listStandards();
+      
+      // Nếu có query parameter productId, lọc theo sản phẩm
+      const productId = req.query.productId ? parseInt(req.query.productId as string) : null;
+      
+      if (productId) {
+        const filteredStandards = standards.filter(std => std.productId === productId);
+        res.json(filteredStandards);
+      } else {
+        // Nếu không có productId, trả về tất cả tiêu chuẩn
+        res.json(standards);
+      }
+    } catch (error) {
+      console.error('Error fetching standards for comparison:', error);
+      res.status(500).json({ message: 'Error fetching standards for comparison', error });
+    }
+  });
+
   // Lấy tất cả tiêu chuẩn
   app.get('/api/standards', isAuthenticated, async (_req: Request, res: Response) => {
     try {
@@ -233,6 +255,8 @@ export function registerStandardsRoutes(app: Express, storage: IStorage) {
       res.status(500).json({ message: 'Error fetching test methods', error });
     }
   });
+  
+
   
   // Tạo test method mới
   app.post('/api/standards/:id/methods', isAuthenticated, async (req: Request, res: Response) => {
