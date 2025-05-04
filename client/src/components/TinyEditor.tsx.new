@@ -1,0 +1,237 @@
+import React, { useRef, useEffect, useState } from 'react';
+import axios from 'axios';
+
+// Định nghĩa cấu trúc dữ liệu cho hóa chất
+interface Chemical {
+  id: number;
+  name: string;
+  code: string;
+  description?: string;
+  casNumber?: string;
+}
+
+// Props cho component TinyEditor
+interface TinyEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  height?: number;
+  readOnly?: boolean;
+}
+
+// Component TinyEditor
+const TinyEditor: React.FC<TinyEditorProps> = ({
+  value,
+  onChange,
+  placeholder = 'Nhập nội dung tại đây...',
+  height = 500,
+  readOnly = false
+}) => {
+  const editorRef = useRef<any>(null);
+  const editorContainerRef = useRef<HTMLDivElement>(null);
+  const [chemicals, setChemicals] = useState<Chemical[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [initialized, setInitialized] = useState<boolean>(false);
+
+  // Tải danh sách hóa chất từ API
+  useEffect(() => {
+    const fetchChemicals = async () => {
+      try {
+        const response = await axios.get('/api/chemicals');
+        setChemicals(response.data);
+        setLoading(false);
+      } catch (error) {
+        console.error('Lỗi khi tải danh sách hóa chất:', error);
+        setLoading(false);
+      }
+    };
+
+    fetchChemicals();
+  }, []);
+
+  useEffect(() => {
+    // Kiểm tra nếu script đã được tải chưa
+    if (!window.tinymce) {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.6.0/tinymce.min.js';
+      script.onload = () => {
+        // Tải ngôn ngữ tiếng Việt
+        const langScript = document.createElement('script');
+        langScript.src = 'https://cdn.jsdelivr.net/npm/tinymce-langs@1.0.0/langs/vi.js';
+        langScript.onload = () => {
+          initializeTinyMCE();
+        };
+        document.body.appendChild(langScript);
+      };
+      document.body.appendChild(script);
+    } else {
+      initializeTinyMCE();
+    }
+    
+    return () => {
+      // Cleanup khi component unmount
+      if (window.tinymce) {
+        window.tinymce.remove('#tiny-editor');
+      }
+    };
+  }, [value, chemicals, loading]);
+
+  // Hàm để escape các ký tự đặc biệt trong regex
+  const escapeRegExp = (string: string) => {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  };
+
+  // Hàm thiết lập nhận dạng hóa chất
+  const setupChemicalDetection = (editor: any) => {
+    // Nếu không có danh sách hóa chất thì bỏ qua
+    if (!chemicals || chemicals.length === 0) return;
+
+    // Hàm đánh dấu hóa chất trong nội dung
+    const markChemicals = () => {
+      const content = editor.getContent();
+      let modifiedContent = content;
+
+      // Sắp xếp hóa chất theo độ dài tên (dài đến ngắn)
+      const sortedChemicals = [...chemicals].sort((a, b) => 
+        b.name.length - a.name.length
+      );
+
+      const markedChemicals = new Set<string>();
+
+      for (const chemical of sortedChemicals) {
+        if (modifiedContent.includes(chemical.name) && !markedChemicals.has(chemical.name)) {
+          const regex = new RegExp(`(?<!(>|class="|">[^<]*))${escapeRegExp(chemical.name)}(?!([^<]*<|"<))`, 'g');
+          
+          modifiedContent = modifiedContent.replace(
+            regex,
+            `<span class="chemical-link" data-id="${chemical.id}" data-name="${chemical.name}">${chemical.name}</span>`
+          );
+          
+          markedChemicals.add(chemical.name);
+        }
+      }
+
+      if (modifiedContent !== content) {
+        const selection = editor.selection.getBookmark();
+        editor.setContent(modifiedContent);
+        editor.selection.moveToBookmark(selection);
+      }
+    };
+
+    // Xử lý khi click vào hóa chất
+    const handleChemicalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      
+      if (target.classList.contains('chemical-link')) {
+        const chemicalId = target.getAttribute('data-id');
+        const chemicalName = target.getAttribute('data-name');
+        
+        if (chemicalId && chemicalName) {
+          alert(`Bạn đã chọn hóa chất: ${chemicalName} (ID: ${chemicalId})\nTính năng quản lý hóa chất đang được phát triển.`);
+        }
+      }
+    };
+
+    // Đăng ký sự kiện click
+    editor.getBody().addEventListener('click', handleChemicalClick);
+
+    // Thực hiện đánh dấu sau khi nội dung thay đổi
+    editor.on('Change', markChemicals);
+
+    // Thực hiện đánh dấu ban đầu
+    markChemicals();
+  };
+
+  const initializeTinyMCE = () => {
+    if (initialized || !editorContainerRef.current) return;
+    
+    if (!window.tinymce) {
+      console.error('TinyMCE chưa được tải');
+      return;
+    }
+
+    // Xóa các phiên bản cũ
+    window.tinymce.remove('#tiny-editor');
+
+    // Tạo textarea nếu chưa có
+    let textareaElement = document.getElementById('tiny-editor');
+    if (!textareaElement) {
+      textareaElement = document.createElement('textarea');
+      textareaElement.id = 'tiny-editor';
+      textareaElement.value = value || '';
+      editorContainerRef.current.appendChild(textareaElement);
+    }
+
+    // Khởi tạo TinyMCE
+    window.tinymce.init({
+      selector: '#tiny-editor',
+      height: height,
+      menubar: true,
+      plugins: 'advlist autolink lists link image charmap preview anchor searchreplace visualblocks code fullscreen insertdatetime media table help wordcount',
+      toolbar: [
+        'undo redo | formatselect | bold italic underline strikethrough | forecolor backcolor',
+        'alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
+        'table tabledelete | tableprops tablerowprops tablecellprops | tableinsertrowbefore tableinsertrowafter tableinsertcolbefore tableinsertcolafter | tabledeleterow tabledeletecolumn',
+        'charmap emoticons | image link media | removeformat | fullscreen code help'
+      ],
+      content_style: `
+        body { font-family:Helvetica,Arial,sans-serif; font-size:14px }
+        .chemical-link { color: blue; text-decoration: underline; cursor: pointer; }
+        table, th, td { border: 1px solid #ccc; }
+        table { border-collapse: collapse; margin: 5px 0; width: 100%; }
+        th, td { padding: 5px; }
+      `,
+      placeholder: placeholder,
+      branding: false,
+      promotion: false,
+      // Cấu hình nâng cao
+      forced_root_block: 'p',
+      resize: true,
+      statusbar: true,
+      min_height: 350,
+      language: 'vi',
+      readonly: readOnly,
+      setup: function(editor) {
+        editorRef.current = editor;
+        
+        // Cập nhật giá trị ban đầu
+        editor.on('init', function() {
+          editor.setContent(value || '');
+          setupChemicalDetection(editor);
+          setInitialized(true);
+        });
+        
+        // Cập nhật khi nội dung thay đổi
+        editor.on('change', function() {
+          onChange(editor.getContent());
+        });
+      }
+    });
+  };
+
+  // Cập nhật nội dung khi value thay đổi từ bên ngoài
+  useEffect(() => {
+    if (initialized && editorRef.current) {
+      const currentContent = editorRef.current.getContent();
+      if (currentContent !== value) {
+        editorRef.current.setContent(value || '');
+      }
+    }
+  }, [value, initialized]);
+
+  return (
+    <div className="editor-container" ref={editorContainerRef}>
+      {loading && <div className="loading-indicator">Đang tải danh sách hóa chất...</div>}
+      {/* TinyMCE sẽ được khởi tạo và gắn vào đây */}
+    </div>
+  );
+};
+
+// Thêm khai báo type toàn cục để TypeScript không báo lỗi
+declare global {
+  interface Window {
+    tinymce: any;
+  }
+}
+
+export default TinyEditor;

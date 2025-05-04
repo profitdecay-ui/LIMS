@@ -1,0 +1,26 @@
+Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn&#x27;t have a dependency array, or one of the dependencies changes on every render.
+    at https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=be9b25cb:1980:13
+    at https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=be9b25cb:141:13
+    at https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=be9b25cb:939:13
+    at Provider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=be9b25cb:38:15)
+    at Provider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=be9b25cb:38:15)
+    at Provider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=be9b25cb:1915:15)
+    at Popper (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=be9b25cb:1972:11)
+    at Menu (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=be9b25cb:95:11)
+    at Provider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=be9b25cb:38:15)
+    at DropdownMenu (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=be9b25cb:905:5)
+    at div
+    at header
+    at Topbar (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/src/components/layout/topbar.tsx:32:19)
+    at div
+    at div
+    at MainLayout (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/src/components/layout/MainLayout.tsx:21:30)
+    at FormulationManagementPage (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/src/pages/formulation-management-page.tsx?t=1745806456218:54:49)
+    at Route (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=be9b25cb:323:16)
+    at ProtectedRoute (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/src/lib/protected-route.tsx:22:3)
+    at Switch (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=be9b25cb:379:17)
+    at Router
+    at AuthProvider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/src/hooks/use-auth.tsx:35:32)
+    at ThemeProvider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/src/hooks/use-theme.tsx:25:3)
+    at QueryClientProvider (https://2e83deee-8112-4ed6-afb6-0aaa1429138b-00-2i7pd2li7ocha.janeway.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=be9b25cb:2875:3)
+    at App

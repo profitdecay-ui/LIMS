@@ -1,0 +1,159 @@
+const stdRegex = /(?:Standard|Standard)[\s:]*([A-Z0-9\-\.]+)/gi;
+
+let match;
+while ((match = stdRegex.exec(text)) !== null) {
+standards.push({
+code: match[1],
+context: text.substr(Math.max(0, match.index - 30), 60)
+});
+}
+
+return standards;
+};
+
+const extractRequirements = (text) => {
+// Implement the function to find technical requirements
+const requirements = [];
+const reqPatterns = [
+/(?:Requirement|Requirement)[\s:]*([^\.]+)/gi,
+/(?:Not less than|Not more than|Not less than|Not more than|Not less than|Not more than|Not under|Not above|Not more than)[\s:]*([\d\.\,]+\s*%?)/gi,
+/(?:[\d\.\,]+\s*-\s*[\d\.\,]+\s*%)/g
+];
+
+reqPatterns.forEach(pattern => {
+let match;
+while ((match = pattern.exec(text)) !== null) {
+requirements.push({
+text: match[1] || match[0],
+context: text.substr(Math.max(0, match.index - 30), 60)
+});
+}
+});
+
+return requirements;
+};
+
+const extractTestMethods = (text) => {
+// Implement the function to find test methods
+const methods = [];
+const methodPatterns = [
+/(?:Method|Method)[\s:]*([^\.]+)/gi,
+/(?:HPLC|UV-VIS|Chromatography|Photometry|Electrophoresis|Titration)/gi
+];
+
+methodPatterns.forEach(pattern => {
+let match;
+while ((match = pattern.exec(text)) !== null) {
+methods.push({
+name: match[1] || match[0],
+context: text.substr(Math.max(0, match.index - 30), 60)
+});
+}
+});
+
+return methods;
+};
+
+return (
+<div className="p-4 border rounded-lg">
+<h2 className="text-lg font-bold mb-4">Automatic document processing</h2>
+
+<div className="mb-4">
+<label className="block text-sm font-medium mb-2">Select document (PDF, DOCX)</label>
+<input
+type="file"
+accept=".pdf,.docx"
+onChange={handleFileUpload}
+className="border p-2 w-full rounded"
+/>
+</div>
+
+{isProcessing && (
+<div className="text-center py-4">
+<p>Processing document...</p>
+</div>
+)}
+
+{extractedInfo && (
+<div className="mt-6">
+<h3 className="font-bold mb-2">Extracted information:</h3>
+
+<div className="mb-4"> 
+<h4 className="font-semibold">Chemical and reference materials ({extractedInfo.chemicals.length}):</h4> 
+<ul className="list-disc pl-5"> 
+{extractedInfo.chemicals.map((item, index) => ( 
+<li key={index}>{item.name}</li> 
+))} 
+</ul> 
+</div> 
+
+<div className="mb-4"> 
+<h4 className="font-semibold">Standards ({extractedInfo.standards.length}):</h4> 
+<ul className="list-disc pl-5"> 
+{extractedInfo.standards.map((item, index) => ( 
+<li key={index}>{item.code}</li> 
+))} 
+</ul> 
+</div> 
+
+<div className="mb-4"> 
+<h4 className="font-semibold">Technical requirements ({extractedInfo.requirements.length}):</h4> 
+<ul className="list-disc pl-5"> 
+{extractedInfo.requirements.map((item, index) => ( 
+<li key={index}>{item.text}</li> 
+))} 
+</ul> 
+</div> 
+
+<div className="mb-4"> 
+<h4 className="font-semibold">Test methods ({extractedInfo.testMethods.length}):</h4> 
+<ul className="list-disc pl-5"> 
+{extractedInfo.testMethods.map((item, index) => ( 
+<li key={index}>{item.name}</li> 
+))} 
+</ul> 
+</div> 
+
+<button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"> 
+Apply to form 
+</button> 
+</div> 
+)} 
+</div> 
+);
+};
+
+export default DocumentProcessor;
+4. Integrate into your existing application
+You can integrate this component into both of your main components:
+
+Add to StandardsComparison interface to upload standards and automatically compare
+Add to TestMethodExecution to automatically fill in information about required supplies
+
+5. Improve system accuracy
+To improve accuracy:
+
+Create common chemical and material dictionaries
+Improve regex to match your document format
+Create additional special rules for your own document format
+
+javascript// Common chemical dictionary
+const COMMON_CHEMICALS = [
+"Acetonitrile", "Methanol", "Ethanol", "Propanol",
+"Paracetamol", "Sertralin", "Amoxicillin",
+"Phosphate buffer", "HCl acid", "NaOH"
+];
+
+// Improve the extract function
+function improvedExtractChemicals(text) {
+const chemicals = [];
+
+// Search from the common list first
+COMMON_CHEMICALS.forEach(chemical => {
+const regex = new RegExp(`\\b${chemical}\\b`, 'gi');
+let match;
+while ((match = regex.exec(text)) !== null) {
+chemicals.push({
+name: match[0],
+type: 'common',
+context:

@@ -1,0 +1,35 @@
+{pkgs}: {
+  deps = [
+    pkgs.xcbuild
+    pkgs.swig
+    pkgs.mupdf
+    pkgs.libjpeg_turbo
+    pkgs.jbig2dec
+    pkgs.harfbuzz
+    pkgs.gumbo
+    pkgs.libffi
+    pkgs.xcodebuild
+    pkgs.rustc
+    pkgs.pkg-config
+    pkgs.openssl
+    pkgs.cargo
+    pkgs.pgadmin4
+    pkgs.zlib
+    pkgs.tk
+    pkgs.tcl
+    pkgs.openjpeg
+    pkgs.libxcrypt
+    pkgs.libwebp
+    pkgs.libtiff
+    pkgs.libjpeg
+    pkgs.libimagequant
+    pkgs.lcms2
+    pkgs.libiconv
+    pkgs.cacert
+    pkgs.freetype
+    pkgs.lsof
+    pkgs.glibcLocales
+    pkgs.sqlite
+    pkgs.postgresql
+  ];
+}

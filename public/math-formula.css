@@ -1,0 +1,32 @@
+/* CSS cho công thức toán học */
+.math-formula {
+  display: inline-block;
+  margin: 0 3px;
+  padding: 2px 4px;
+  background-color: #f8f9fa;
+  border-radius: 3px;
+  font-family: 'KaTeX_Math', 'Times New Roman', Times, serif;
+}
+
+/* Căn chỉnh công thức */
+.math-formula.display {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+  overflow-x: auto;
+}
+
+/* Hiển thị công thức khi hover */
+.math-formula:hover {
+  background-color: #f0f0f0;
+}
+
+/* Cải thiện hiển thị của công thức trong bảng */
+table .math-formula {
+  white-space: nowrap;
+}
+
+/* CSS cho KaTeX */
+.katex-container {
+  font-size: 1.21em;
+}

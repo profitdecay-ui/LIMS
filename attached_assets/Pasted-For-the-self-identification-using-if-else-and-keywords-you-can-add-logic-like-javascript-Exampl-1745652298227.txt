@@ -1,0 +1,143 @@
+For the self-identification using if/else and keywords, you can add logic like:
+javascript// Example of self-identification logic based on keywords
+const determineChangeType = (oldValue, newValue) => {
+if (!oldValue && newValue) return 'added';
+if (oldValue && !newValue) return 'removed';
+
+// Self-identification based on keywords in the value
+const combinedText = `${oldValue} ${newValue}`.toLowerCase();
+
+if (combinedText.includes('increase') ||
+combinedText.includes('add') ||
+oldValue < newValue) {
+return 'increased';
+}
+
+if (combinedText.includes('decrease') ||
+combinedText.includes('reduce') ||
+oldValue > newValue) {
+return 'decrease';
+}
+
+if (combinedText.includes('change') ||
+combinedText.includes('change')) {
+return 'modified';
+}
+
+return 'changed';
+};
+The above prompt template will help AI understand what you want to develop based on the existing code. Especially the automatic recognition part using keywords combined with if/else as you want. RetryClaude does not have the ability to run the code it generates yet. How to upload pdf files, docs so that it automatically extracts the correct chemicals, reference substances, .... without using AI Edit I understand, you want to develop a feature so that the system can automatically extract information from uploaded PDF files or docs without AI, to identify information such as chemicals, reference substances and other important information.
+Here's how you can do this:
+
+1. Use document parsing libraries
+You can use libraries like:
+
+pdf.js (JavaScript) or pdfjs-dist (npm) for extracting from PDF
+
+mammoth.js for DOCX documents
+
+xlsx for Excel files
+
+2. Create a recognition system based on keywords and regular expressions
+After extracting text from the document, you can use regular expressions (regex) and keywords to find and classify information:
+javascript// Example of extracting chemical information using regex
+function extractChemicals(text) {
+const chemicals = [];
+
+// Format patterns to search for
+const patterns = [
+// Search chemicals using the usual syntax
+/(?:Chemical|Substance)\s+(?:reaction|reference)?\s*[:]\s*([A-Za-z0-9\s\(\)\-,]+)/g,
+
+// Search chemicals using the formula
+/([A-Z][a-z]?(?:\d+)?){2,}/g,
+
+// Search in the list of common chemicals
+/(?:Acetonitrile|Methanol|Paracetamol|Sertraline|Phosphate buffer)/g
+];
+
+// Iterate through patterns and search in text
+patterns.forEach(pattern => {
+let match;
+while ((match = pattern.exec(text)) !== null) {
+chemicals.push({
+name: match[1] || match[0],
+context: text.substr(Math.max(0, match.index - 30), 60) // Get surrounding context
+});
+}
+});
+
+return chemicals;
+}
+3. Create a component to handle file uploads
+You can create a component to handle file uploads and extract information:
+jsximport React, { useState } from 'react';
+import { pdfjs } from 'pdfjs-dist';
+import mammoth from 'mammoth';
+
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.js`;
+
+const DocumentProcessor = () => { 
+const [extractedInfo, setExtractedInfo] = useState(null); 
+const [isProcessing, setIsProcessing] = useState(false); 
+
+const handleFileUpload = async (e) => { 
+const file = e.target.files[0]; 
+if (!file) return; 
+
+setIsProcessing(true); 
+
+try { 
+let text = ''; 
+
+// Extract text based on file type 
+if (file.type === 'application/pdf') { 
+text = await extractPdfText(file); 
+} else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+text = await extractDocxText(file);
+} else {
+alert('File format not supported');
+setIsProcessing(false);
+return;
+}
+
+// Parse text to extract information
+const info = {
+chemicals: extractChemicals(text),
+standards: extractStandards(text),
+requirements: extractRequirements(text),
+testMethods: extractTestMethods(text)
+};
+
+setExtractedInfo(info);
+} catch (error) {
+console.error('Error processing file:', error);
+alert('There was an error processing the file. Please try again.');
+} finally {
+setIsProcessing(false);
+}
+};
+
+const extractPdfText = async (file) => { 
+const arrayBuffer = await file.arrayBuffer(); 
+const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise; 
+
+let text = ''; 
+for (let i = 1; i <= pdf.numPages; i++) { 
+const page = await pdf.getPage(i); 
+const content = await page.getTextContent(); 
+text += content.items.map(item => item.str).join(' '); 
+} 
+
+return text; 
+}; 
+
+const extractDocxText = async (file) => { 
+const arrayBuffer = await file.arrayBuffer(); 
+const result = await mammoth.extractRawText({ arrayBuffer }); 
+return result.value; 
+}; 
+
+const extractStandards = (text) => {
+// Implement the function to find the standards
+const standards = [];

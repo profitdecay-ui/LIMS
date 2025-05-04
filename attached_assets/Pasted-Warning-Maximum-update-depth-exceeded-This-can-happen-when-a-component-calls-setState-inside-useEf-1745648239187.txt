@@ -1,0 +1,26 @@
+Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn&#x27;t have a dependency array, or one of the dependencies changes on every render.
+    at https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-XKSIE42N.js?v=6d15d0e8:1980:13
+    at https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=6d15d0e8:141:13
+    at https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=6d15d0e8:939:13
+    at Provider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-43RB3RZG.js?v=6d15d0e8:38:15)
+    at Provider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-43RB3RZG.js?v=6d15d0e8:38:15)
+    at Provider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-XKSIE42N.js?v=6d15d0e8:1915:15)
+    at Popper (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-XKSIE42N.js?v=6d15d0e8:1972:11)
+    at Menu (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=6d15d0e8:95:11)
+    at Provider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-43RB3RZG.js?v=6d15d0e8:38:15)
+    at DropdownMenu (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=6d15d0e8:905:5)
+    at div
+    at header
+    at Topbar (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/src/components/layout/topbar.tsx:32:19)
+    at div
+    at div
+    at MainLayout (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/src/components/layout/MainLayout.tsx:21:30)
+    at FormulationManagementPage (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/src/pages/formulation-management-page.tsx:49:49)
+    at Route (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=6d15d0e8:323:16)
+    at ProtectedRoute (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/src/lib/protected-route.tsx:22:3)
+    at Switch (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=6d15d0e8:379:17)
+    at Router
+    at AuthProvider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/src/hooks/use-auth.tsx:35:32)
+    at ThemeProvider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/src/hooks/use-theme.tsx:25:3)
+    at QueryClientProvider (https://af06ede1-0516-43c5-aa94-ccb738f652e4-00-16mysyrdcp173.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=6d15d0e8:2875:3)
+    at App

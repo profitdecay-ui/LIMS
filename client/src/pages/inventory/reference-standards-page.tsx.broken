@@ -1,0 +1,643 @@
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { DataTable } from '@/components/ui/data-table';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ColumnDef } from '@tanstack/react-table';
+import { useToast } from '@/hooks/use-toast';
+import { Search, Download, ChevronLeft, Eye, Printer, QrCode } from 'lucide-react';
+import { Link } from 'wouter';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { QRCodeSVG } from 'qrcode.react';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
+import { MainLayout } from "@/components/layout";
+
+// Define the type for reference standards based on the CSV structure
+type ReferenceStandard = {
+  id: number;
+  name: string;
+  code: string;
+  lot_number?: string;
+  purity?: string;
+  manufacturer?: string;
+  origin?: string;
+  receive_date?: string;
+  expiry_date?: string;
+  storage_condition?: string;
+  certificate_date?: string;
+  status?: string;
+  responsible_person?: string;
+  amount?: string;
+  location?: string;
+  residual_amount?: string;
+  notes?: string;
+  createdAt?: string;
+  createdBy?: number;
+  qrCodeUrl?: string;
+  // Additional fields from the original CSV
+  Sub?: string; 
+  chatgoc?: string;
+  nongdo?: string;
+  loaichatdoichieu?: string;
+  nguoinhanthuoc?: string;
+  nguoigiaoac?: string;
+};
+
+export default function ReferenceStandardsPage() {
+  const { toast } = useToast();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedColumns, setSelectedColumns] = useState<Record<string, boolean>>({
+    id: true,
+    code: true,
+    name: true,
+    lot_number: true,
+    purity: true,
+    manufacturer: true,
+    origin: true,
+    receive_date: true,
+    expiry_date: true,
+    storage_condition: true,
+    certificate_date: true,
+    status: true,
+    responsible_person: true,
+    amount: true,
+    location: true,
+    residual_amount: true,
+    notes: true,
+    Sub: false,
+    chatgoc: false,
+    nongdo: true, 
+    loaichatdoichieu: true,
+    nguoinhanthuoc: false,
+    nguoigiaoac: false
+  });
+  
+  const [isColumnSelectOpen, setIsColumnSelectOpen] = useState(false);
+  const [selectedStandard, setSelectedStandard] = useState<ReferenceStandard | null>(null);
+  const [showQR, setShowQR] = useState(false);
+
+  // Fetch reference standards data
+  const { data: standards = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['/api/reference-standards'],
+    queryFn: async () => {
+      const response = await fetch('/api/reference-standards');
+      if (!response.ok) {
+        throw new Error('Lỗi khi tải dữ liệu chất đối chiếu');
+      }
+      return response.json();
+    }
+  });
+
+  // Define columns for the table
+  const allColumns = useMemo<ColumnDef<ReferenceStandard>[]>(() => [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ row }) => <div className="font-medium">{row.getValue('id')}</div>,
+    },
+    {
+      accessorKey: 'code',
+      header: 'Mã',
+      cell: ({ row }) => <div className="font-medium">{row.getValue('code')}</div>,
+    },
+    {
+      accessorKey: 'name',
+      header: 'Tên chất đối chiếu',
+      cell: ({ row }) => <div>{row.getValue('name')}</div>,
+    },
+    {
+      accessorKey: 'lot_number',
+      header: 'Số lô',
+      cell: ({ row }) => <div>{row.getValue('lot_number') || '-'}</div>,
+    },
+    {
+      accessorKey: 'purity',
+      header: 'Độ tinh khiết',
+      cell: ({ row }) => <div>{row.getValue('purity') || '-'}</div>,
+    },
+    {
+      accessorKey: 'nongdo',
+      header: 'Nồng độ',
+      cell: ({ row }) => <div>{row.getValue('nongdo') || '-'}</div>,
+    },
+    {
+      accessorKey: 'manufacturer',
+      header: 'Nhà sản xuất',
+      cell: ({ row }) => <div>{row.getValue('manufacturer') || '-'}</div>,
+    },
+    {
+      accessorKey: 'origin',
+      header: 'Xuất xứ',
+      cell: ({ row }) => <div>{row.getValue('origin') || '-'}</div>,
+    },
+    {
+      accessorKey: 'loaichatdoichieu',
+      header: 'Loại chất đối chiếu',
+      cell: ({ row }) => <div>{row.getValue('loaichatdoichieu') || '-'}</div>,
+    },
+    {
+      accessorKey: 'receive_date',
+      header: 'Ngày nhận',
+      cell: ({ row }) => {
+        const date = row.getValue('receive_date') as string;
+        return <div>{date ? formatDate(date) : '-'}</div>;
+      },
+    },
+    {
+      accessorKey: 'expiry_date',
+      header: 'Hạn dùng',
+      cell: ({ row }) => {
+        const date = row.getValue('expiry_date') as string;
+        return <div>{date ? formatDate(date) : '-'}</div>;
+      },
+    },
+    {
+      accessorKey: 'storage_condition',
+      header: 'Điều kiện bảo quản',
+      cell: ({ row }) => <div>{row.getValue('storage_condition') || '-'}</div>,
+    },
+    {
+      accessorKey: 'certificate_date',
+      header: 'Ngày phiếu phân tích',
+      cell: ({ row }) => {
+        const date = row.getValue('certificate_date') as string;
+        return <div>{date ? formatDate(date) : '-'}</div>;
+      },
+    },
+    {
+      accessorKey: 'status',
+      header: 'Trạng thái',
+      cell: ({ row }) => {
+        const status = row.getValue('status') as string;
+        let variant: 'default' | 'destructive' | 'outline' = 'outline';
+        
+        if (status?.toLowerCase().includes('sử dụng')) {
+          variant = 'default';
+        } else if (status?.toLowerCase().includes('hết hạn') || status?.toLowerCase().includes('quá hạn')) {
+          variant = 'destructive';
+        }
+        
+        return (
+          <Badge variant={variant}>
+            {status || 'Chưa xác định'}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: 'responsible_person',
+      header: 'Người phụ trách',
+      cell: ({ row }) => <div>{row.getValue('responsible_person') || '-'}</div>,
+    },
+    {
+      accessorKey: 'amount',
+      header: 'Lượng',
+      cell: ({ row }) => <div>{row.getValue('amount') || '-'}</div>,
+    },
+    {
+      accessorKey: 'location',
+      header: 'Vị trí',
+      cell: ({ row }) => <div>{row.getValue('location') || '-'}</div>,
+    },
+    {
+      accessorKey: 'residual_amount',
+      header: 'Lượng còn lại',
+      cell: ({ row }) => <div>{row.getValue('residual_amount') || '-'}</div>,
+    },
+    {
+      accessorKey: 'notes',
+      header: 'Ghi chú',
+      cell: ({ row }) => <div>{row.getValue('notes') || '-'}</div>,
+    },
+    {
+      accessorKey: 'Sub',
+      header: 'Mã phụ',
+      cell: ({ row }) => <div>{row.getValue('Sub') || '-'}</div>,
+    },
+    {
+      accessorKey: 'chatgoc',
+      header: 'Chất gốc',
+      cell: ({ row }) => <div>{row.getValue('chatgoc') || '-'}</div>,
+    },
+    {
+      accessorKey: 'nguoinhanthuoc',
+      header: 'Người nhận thuốc',
+      cell: ({ row }) => <div>{row.getValue('nguoinhanthuoc') || '-'}</div>,
+    },
+    {
+      accessorKey: 'nguoigiaoac',
+      header: 'Người giao AC',
+      cell: ({ row }) => <div>{row.getValue('nguoigiaoac') || '-'}</div>,
+    },
+    {
+      id: 'actions',
+      header: 'Thao tác',
+      cell: ({ row }) => (
+        <div className="flex space-x-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setSelectedStandard(row.original);
+              setShowQR(false);
+            }}
+            title="Xem chi tiết"
+          >
+            <Eye className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setSelectedStandard(row.original);
+              setShowQR(true);
+            }}
+            title="Xem mã QR"
+          >
+            <QrCode className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+    },
+  ], []);
+  
+  // Filter visible columns based on user selection
+  const visibleColumns = useMemo(() => {
+    return allColumns.filter(column => {
+      const key = column.accessorKey || column.id;
+      return key ? selectedColumns[key] || false : true;
+    });
+  }, [allColumns, selectedColumns]);
+
+  // Filter data based on search term
+  const filteredData = useMemo(() => {
+    if (!searchTerm) return standards;
+    
+    return standards.filter((item: ReferenceStandard) => {
+      // Search in all text fields
+      return (
+        item.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.lot_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.manufacturer?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.origin?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.responsible_person?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.Sub?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.chatgoc?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.nguoinhanthuoc?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.loaichatdoichieu?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.notes?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    });
+  }, [standards, searchTerm]);
+
+  // Helper function to format dates
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '-';
+    
+    // Check if dateString is already in ISO format
+    if (dateString.includes('T')) {
+      return format(new Date(dateString), 'dd/MM/yyyy', { locale: vi });
+    }
+    
+    // If it's in dd/mm/yyyy format
+    const parts = dateString.split('/');
+    if (parts.length === 3) {
+      // Parse as dd/mm/yyyy
+      const [day, month, year] = parts;
+      return `${day}/${month}/${year}`;
+    }
+    
+    return dateString;
+  };
+
+  // Check if a standard is expired
+  const isExpired = (expiryDate: string | undefined): boolean => {
+    if (!expiryDate) return false;
+    
+    try {
+      let expDate: Date;
+      
+      if (expiryDate.includes('T')) {
+        expDate = new Date(expiryDate);
+      } else {
+        const parts = expiryDate.split('/');
+        if (parts.length === 3) {
+          const [day, month, year] = parts;
+          expDate = new Date(`${year}-${month}-${day}`);
+        } else {
+          return false;
+        }
+      }
+      
+      return expDate < new Date();
+    } catch (e) {
+      return false;
+    }
+  };
+
+  // Toggle column visibility
+  const toggleColumn = (key: string) => {
+    setSelectedColumns(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
+
+  // Export to CSV
+  const exportToCSV = () => {
+    // Filter only visible columns
+    const headers = visibleColumns
+      .filter(col => col.id !== 'actions')
+      .map(col => col.header as string);
+    
+    const rows = filteredData.map((item: ReferenceStandard) => {
+      return visibleColumns
+        .filter(col => col.id !== 'actions')
+        .map(col => {
+          const key = col.accessorKey || col.id || '';
+          return item[key as keyof ReferenceStandard] || '';
+        });
+    });
+    
+    // Convert to CSV
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.join(','))
+    ].join('\n');
+    
+    // Download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'chat-doi-chieu.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: 'Xuất file thành công',
+      description: 'Dữ liệu chất đối chiếu đã được xuất thành công dưới dạng CSV',
+    });
+  };
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <MainLayout title="Đang tải">
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-primary rounded-full mx-auto mb-4"></div>
+            <p>Đang tải dữ liệu chất đối chiếu...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <MainLayout title="Lỗi tải dữ liệu">
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <p className="text-destructive mb-4">Không thể tải dữ liệu chất đối chiếu. Vui lòng thử lại sau.</p>
+            <Button onClick={() => refetch()}>Thử lại</Button>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  // Count expired standards
+  const expiredCount = standards.filter((item: ReferenceStandard) => 
+    isExpired(item.expiry_date) || 
+    item.status?.toLowerCase().includes('hết hạn') ||
+    item.status?.toLowerCase().includes('quá hạn')
+  ).length;
+
+  return (
+    <MainLayout title="Quản lý chất chuẩn đối chiếu">
+      <div className="container mx-auto px-4 py-6">
+        <div className="flex items-center mb-6">
+          <Link href="/inventory">
+            <Button variant="outline" size="sm" className="mr-4">
+              <ChevronLeft className="h-4 w-4 mr-1" /> Quay lại
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold">Quản lý chất đối chiếu</h1>
+            <p className="text-muted-foreground">Danh sách và thông tin chi tiết về các chất đối chiếu trong hệ thống</p>
+          </div>
+        </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Tổng số chất đối chiếu</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{standards.length}</div>
+            <p className="text-xs text-muted-foreground">Số lượng chất đối chiếu trong kho</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Còn hạn sử dụng</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {standards.length - expiredCount}
+            </div>
+            <p className="text-xs text-muted-foreground">Số lượng chất đối chiếu còn hạn sử dụng</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Đã hết hạn</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">
+              {expiredCount}
+            </div>
+            <p className="text-xs text-muted-foreground">Số lượng chất đối chiếu đã hết hạn</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="bg-background rounded-lg shadow border mb-6">
+        <div className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b">
+          <div className="relative w-full md:w-96">
+            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Tìm kiếm theo tên, mã, số lô..."
+              className="pl-8"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex space-x-2">
+            <Button variant="outline" size="sm" onClick={() => setIsColumnSelectOpen(!isColumnSelectOpen)}>
+              {isColumnSelectOpen ? 'Ẩn tùy chọn cột' : 'Tùy chọn hiển thị cột'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportToCSV}>
+              <Download className="h-4 w-4 mr-1" /> Xuất CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer className="h-4 w-4 mr-1" /> In danh sách
+            </Button>
+          </div>
+        </div>
+
+        {isColumnSelectOpen && (
+          <div className="p-4 border-b bg-muted/40">
+            <h3 className="font-medium mb-2">Chọn cột hiển thị:</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              {allColumns.filter(col => col.id !== 'actions').map(column => {
+                const key = column.accessorKey || column.id || '';
+                return (
+                  <div key={key} className="flex items-center space-x-2">
+                    <Checkbox 
+                      id={`column-${key}`} 
+                      checked={selectedColumns[key] || false}
+                      onCheckedChange={() => toggleColumn(key)}
+                    />
+                    <Label htmlFor={`column-${key}`}>{column.header as string}</Label>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="p-0">
+          <DataTable 
+            columns={visibleColumns} 
+            data={filteredData} 
+            pageSize={10}
+          />
+        </div>
+      </div>
+
+      {/* Detail modal for selected standard */}
+      {selectedStandard && !showQR && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold">Chi tiết chất đối chiếu</h2>
+                <Button variant="ghost" size="icon" onClick={() => setSelectedStandard(null)}>
+                  <span className="sr-only">Đóng</span>
+                  <span aria-hidden="true">&times;</span>
+                </Button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-medium text-muted-foreground">Thông tin cơ bản</h3>
+                  <div className="mt-2 space-y-2">
+                    <p><span className="font-medium">Mã:</span> {selectedStandard.code}</p>
+                    <p><span className="font-medium">Tên:</span> {selectedStandard.name}</p>
+                    <p><span className="font-medium">Số lô:</span> {selectedStandard.lot_number || '-'}</p>
+                    <p><span className="font-medium">Độ tinh khiết:</span> {selectedStandard.purity || '-'}</p>
+                    <p><span className="font-medium">Nồng độ:</span> {selectedStandard.nongdo || '-'}</p>
+                    <p><span className="font-medium">Loại chất đối chiếu:</span> {selectedStandard.loaichatdoichieu || '-'}</p>
+                    <p><span className="font-medium">Nhà sản xuất:</span> {selectedStandard.manufacturer || '-'}</p>
+                    <p><span className="font-medium">Xuất xứ:</span> {selectedStandard.origin || '-'}</p>
+                    <p><span className="font-medium">Lượng ban đầu:</span> {selectedStandard.amount || '-'}</p>
+                    <p><span className="font-medium">Lượng còn lại:</span> {selectedStandard.residual_amount || '-'}</p>
+                    <p><span className="font-medium">Vị trí:</span> {selectedStandard.location || '-'}</p>
+                  </div>
+                </div>
+                
+                <div>
+                  <h3 className="font-medium text-muted-foreground">Thông tin quản lý</h3>
+                  <div className="mt-2 space-y-2">
+                    <p><span className="font-medium">Ngày nhận:</span> {selectedStandard.receive_date ? formatDate(selectedStandard.receive_date) : '-'}</p>
+                    <p><span className="font-medium">Hạn dùng:</span> {selectedStandard.expiry_date ? formatDate(selectedStandard.expiry_date) : '-'}</p>
+                    <p><span className="font-medium">Ngày phiếu phân tích:</span> {selectedStandard.certificate_date ? formatDate(selectedStandard.certificate_date) : '-'}</p>
+                    <p>
+                      <span className="font-medium">Trạng thái:</span>{' '}
+                      <Badge variant={isExpired(selectedStandard.expiry_date) ? 'destructive' : 'default'}>
+                        {selectedStandard.status || (isExpired(selectedStandard.expiry_date) ? 'Hết hạn' : 'Còn hạn')}
+                      </Badge>
+                    </p>
+                    <p><span className="font-medium">Người phụ trách:</span> {selectedStandard.responsible_person || '-'}</p>
+                    <p><span className="font-medium">Người nhận thuốc:</span> {selectedStandard.nguoinhanthuoc || '-'}</p>
+                    <p><span className="font-medium">Người giao AC:</span> {selectedStandard.nguoigiaoac || '-'}</p>
+                    <p><span className="font-medium">Mã phụ:</span> {selectedStandard.Sub || '-'}</p>
+                    <p><span className="font-medium">Chất gốc:</span> {selectedStandard.chatgoc || '-'}</p>
+                    <p><span className="font-medium">Điều kiện bảo quản:</span> {selectedStandard.storage_condition || '-'}</p>
+                    <p><span className="font-medium">Ghi chú:</span> {selectedStandard.notes || '-'}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="p-4 border-t flex justify-end space-x-2">
+              <Button variant="outline" onClick={() => setSelectedStandard(null)}>
+                Đóng
+              </Button>
+              <Button onClick={() => setShowQR(true)}>
+                <QrCode className="h-4 w-4 mr-2" /> Xem mã QR
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* QR modal */}
+      {selectedStandard && showQR && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg w-full max-w-md">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold">Mã QR cho chất đối chiếu</h2>
+                <Button variant="ghost" size="icon" onClick={() => setShowQR(false)}>
+                  <span className="sr-only">Đóng</span>
+                  <span aria-hidden="true">&times;</span>
+                </Button>
+              </div>
+              
+              <div className="flex flex-col items-center">
+                <div className="mb-2 text-center">
+                  <p className="font-medium">{selectedStandard.name}</p>
+                  <p className="text-sm text-muted-foreground">Mã: {selectedStandard.code}</p>
+                </div>
+                
+                <div className="bg-white p-4 rounded-lg">
+                  <QRCodeSVG 
+                    value={JSON.stringify({
+                      id: selectedStandard.id,
+                      code: selectedStandard.code,
+                      name: selectedStandard.name,
+                      type: 'reference'
+                    })}
+                    size={200}
+                  />
+                </div>
+                
+                <p className="mt-4 text-sm text-center text-muted-foreground">
+                  Quét mã QR này để truy cập thông tin chất đối chiếu nhanh chóng.
+                </p>
+              </div>
+            </div>
+            
+            <div className="p-4 border-t flex justify-end">
+              <Button variant="outline" onClick={() => setShowQR(false)}>
+                Đóng
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </MainLayout>
+  );
+}

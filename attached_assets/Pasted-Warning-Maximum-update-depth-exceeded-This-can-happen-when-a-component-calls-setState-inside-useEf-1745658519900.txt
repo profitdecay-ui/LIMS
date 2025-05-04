@@ -1,0 +1,109 @@
+Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn&#x27;t have a dependency array, or one of the dependencies changes on every render.
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1980:13
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:141:13
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:939:13
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1915:15)
+    at Popper (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1972:11)
+    at Menu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:95:11)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at DropdownMenu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:905:5)
+    at div
+    at header
+    at Topbar (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/topbar.tsx:32:19)
+    at div
+    at div
+    at MainLayout (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/MainLayout.tsx:21:30)
+    at FormulationManagementPage (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/pages/formulation-management-page.tsx?t=1745658505099:55:49)
+    at Route (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:323:16)
+    at ProtectedRoute (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/lib/protected-route.tsx:22:3)
+    at Switch (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:379:17)
+    at Router
+    at AuthProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-auth.tsx:35:32)
+    at ThemeProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-theme.tsx:25:3)
+    at QueryClientProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=0ac7d0c5:2875:3)
+    at App
+Sidebar mounted, current location: /formulation-management
+Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn&#x27;t have a dependency array, or one of the dependencies changes on every render.
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1980:13
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:141:13
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:939:13
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1915:15)
+    at Popper (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1972:11)
+    at Menu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:95:11)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at DropdownMenu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:905:5)
+    at div
+    at header
+    at Topbar (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/topbar.tsx:32:19)
+    at div
+    at div
+    at MainLayout (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/MainLayout.tsx:21:30)
+    at FormulationManagementPage (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/pages/formulation-management-page.tsx?t=1745658505099:55:49)
+    at Route (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:323:16)
+    at ProtectedRoute (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/lib/protected-route.tsx:22:3)
+    at Switch (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:379:17)
+    at Router
+    at AuthProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-auth.tsx:35:32)
+    at ThemeProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-theme.tsx:25:3)
+    at QueryClientProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=0ac7d0c5:2875:3)
+    at App
+at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1980:13
+at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:141:13
+at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:939:13
+at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1915:15)
+at Popper (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1972:11)
+at Menu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:95:11)
+at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+at DropdownMenu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:905:5)
+at div
+at header
+at Topbar (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/topbar.tsx:32:19)
+at div
+at div
+at MainLayout (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/MainLayout.tsx:21:30)
+at FormulationManagementPage (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/pages/formulation-management-page.tsx?t=1745658505099:55:49)
+at Route (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:323:16)
+at ProtectedRoute (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/lib/protected-route.tsx:22:3)
+at Switch (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:379:17)
+at Router
+at AuthProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-auth.tsx:35:32)
+at ThemeProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-theme.tsx:25:3)
+at QueryClientProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=0ac7d0c5:2875:3)
+at App
+at t.value (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400
+Sidebar mounted, current location: /formulation-management
+Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn&#x27;t have a dependency array, or one of the dependencies changes on every render.
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1980:13
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:141:13
+    at https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:939:13
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1915:15)
+    at Popper (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-C2LCMEQ3.js?v=0ac7d0c5:1972:11)
+    at Menu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:95:11)
+    at Provider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-VNBMSBXO.js?v=0ac7d0c5:38:15)
+    at DropdownMenu (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=0ac7d0c5:905:5)
+    at div
+    at header
+    at Topbar (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/topbar.tsx:32:19)
+    at div
+    at div
+    at MainLayout (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/components/layout/MainLayout.tsx:21:30)
+    at FormulationManagementPage (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/pages/formulation-management-page.tsx?t=1745658505099:55:49)
+    at Route (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:323:16)
+    at ProtectedRoute (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/lib/protected-route.tsx:22:3)
+    at Switch (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=0ac7d0c5:379:17)
+    at Router
+    at AuthProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-auth.tsx:35:32)
+    at ThemeProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/src/hooks/use-theme.tsx:25:3)
+    at QueryClientProvider (https://b2080425-013f-4908-a4d6-cd8db9a7a216-00-iucn23w1xrs0.riker.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=0ac7d0c5:2875:3)
+    at App

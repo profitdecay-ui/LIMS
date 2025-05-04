@@ -1,0 +1,1957 @@
+import React, { useState, useMemo, useRef } from 'react';
+import ReactDOMServer from 'react-dom/server';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { DataTable } from '@/components/ui/data-table';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ColumnDef } from '@tanstack/react-table';
+import { useToast } from '@/hooks/use-toast';
+import { Search, Download, ChevronLeft, Eye, Printer, QrCode, Plus, Edit, Trash, Save, X, Upload, FileUp, Beaker, History, AlertCircle } from 'lucide-react';
+import { Link } from 'wouter';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { QRCodeSVG } from 'qrcode.react';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+
+// Define the type for chemicals based on the CSV structure
+type Chemical = {
+  id: number;
+  name: string;
+  code: string;
+  ngaynhap?: string;
+  quycach?: string;
+  xuatxu?: string;
+  solo?: string;
+  hamluong?: string;
+  HD?: string;
+  delivery_man?: string;
+  receiver?: string;
+  chaiso?: string;
+  ngaymo?: string;
+  nguoimo?: string;
+  note?: string;
+  Sub?: string;
+  state?: string;
+  totalinmonth?: string;
+  inventory?: string;
+  createdAt?: string;
+  createdBy?: number;
+  status?: string;
+  qrCodeUrl?: string;
+};
+
+// Define the type for chemical bottles
+type ChemicalBottle = {
+  id: number;
+  chemical_id: number;
+  bottle_number?: string;
+  batch_number?: string;
+  concentration?: string;
+  entry_date?: string;
+  expiry_date?: string;
+  open_date?: string;
+  opener?: string;
+  delivery_person?: string;
+  receiver?: string;
+  note?: string;
+  status?: string;
+  created_at?: string;
+  created_by?: number;
+};
+
+// Define the type for bottle usage history
+type BottleUsage = {
+  id: number;
+  bottleId: number;
+  bottle_id: number;
+  testRequestId?: number;
+  test_request_id?: number;
+  quantity: number;
+  unit: string;
+  usageDate: string;
+  usage_date: string;
+  userId: number;
+  used_by: number;
+  userName?: string;
+  testRequestCode?: string;
+  testRequestName?: string;
+};
+
+export default function ChemicalsPage() {
+  const { toast } = useToast();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedColumns, setSelectedColumns] = useState<Record<string, boolean>>({
+    id: true,
+    code: true,
+    name: true,
+    ngaynhap: true,
+    quycach: true,
+    xuatxu: true,
+    solo: true,
+    hamluong: true,
+    HD: true, 
+    delivery_man: true,
+    receiver: true,
+    chaiso: true,
+    ngaymo: true,
+    nguoimo: true,
+    note: true,
+    Sub: false,
+    state: true,
+    totalinmonth: false,
+    inventory: true
+  });
+  
+  const [isColumnSelectOpen, setIsColumnSelectOpen] = useState(false);
+  const [selectedChemical, setSelectedChemical] = useState<Chemical | null>(null);
+  const [showQR, setShowQR] = useState(false);
+  const [showBottleQR, setShowBottleQR] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const [isBottlesDialogOpen, setIsBottlesDialogOpen] = useState(false);
+  const [editingChemical, setEditingChemical] = useState<Chemical | null>(null);
+  const [deletingChemical, setDeletingChemical] = useState<Chemical | null>(null);
+  const [selectedBottle, setSelectedBottle] = useState<ChemicalBottle | null>(null);
+  const [isUsageHistoryDialogOpen, setIsUsageHistoryDialogOpen] = useState(false);
+  const [isAddBottleOpen, setIsAddBottleOpen] = useState(false);
+  const [isEditBottleOpen, setIsEditBottleOpen] = useState(false);
+  const [isAddUsageOpen, setIsAddUsageOpen] = useState(false);
+  const [bottleQrCode, setBottleQrCode] = useState<string>('');
+  const [bottleQrUrl, setBottleQrUrl] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+
+  // Fetch chemicals data
+  const { data: chemicals = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['/api/chemicals'],
+    queryFn: async () => {
+      const response = await fetch('/api/chemicals');
+      if (!response.ok) {
+        throw new Error('Lỗi khi tải dữ liệu hóa chất');
+      }
+      return response.json();
+    }
+  });
+  
+  // Fetch bottles for the selected chemical
+  const { data: bottles = [], isLoading: bottlesLoading } = useQuery({
+    queryKey: ['/api/chemicals', selectedChemical?.id, 'bottles'],
+    queryFn: async () => {
+      if (!selectedChemical) return [];
+      const response = await fetch(`/api/chemicals/${selectedChemical.id}/bottles`);
+      if (!response.ok) {
+        throw new Error('Lỗi khi tải dữ liệu chai hóa chất');
+      }
+      return response.json();
+    },
+    enabled: !!selectedChemical && isBottlesDialogOpen,
+  });
+  
+  // Fetch usage history for the selected bottle
+  const { data: usageHistory = [], isLoading: usageHistoryLoading } = useQuery({
+    queryKey: ['/api/chemical-bottles', selectedBottle?.id, 'usage'],
+    queryFn: async () => {
+      if (!selectedBottle) return [];
+      const response = await fetch(`/api/chemical-bottles/${selectedBottle.id}/usage`);
+      if (!response.ok) {
+        throw new Error('Lỗi khi tải lịch sử sử dụng chai');
+      }
+      const result = await response.json();
+      return result.data || [];
+    },
+    enabled: !!selectedBottle && isUsageHistoryDialogOpen,
+  });
+
+  // Define columns for the table
+  const allColumns = useMemo<ColumnDef<Chemical>[]>(() => [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ row }) => <div className="font-medium">{row.getValue('id')}</div>,
+      enableHiding: true,
+    },
+    {
+      accessorKey: 'code',
+      header: 'Mã',
+      cell: ({ row }) => <div className="font-medium">{row.getValue('code')}</div>,
+      enableHiding: true,
+    },
+    {
+      accessorKey: 'name',
+      header: 'Tên hóa chất',
+      cell: ({ row }) => <div>{row.getValue('name')}</div>,
+      enableHiding: true,
+    },
+    {
+      accessorKey: 'ngaynhap',
+      header: 'Ngày nhập',
+      cell: ({ row }) => {
+        const date = row.getValue('ngaynhap') as string;
+        return <div>{date ? formatDate(date) : '-'}</div>;
+      },
+      enableHiding: true,
+    },
+    {
+      accessorKey: 'quycach',
+      header: 'Quy cách',
+      cell: ({ row }) => <div>{row.getValue('quycach') || '-'}</div>,
+    },
+    {
+      accessorKey: 'xuatxu',
+      header: 'Xuất xứ',
+      cell: ({ row }) => <div>{row.getValue('xuatxu') || '-'}</div>,
+    },
+    {
+      accessorKey: 'solo',
+      header: 'Số lô',
+      cell: ({ row }) => <div>{row.getValue('solo') || '-'}</div>,
+    },
+    {
+      accessorKey: 'hamluong',
+      header: 'Hàm lượng',
+      cell: ({ row }) => <div>{row.getValue('hamluong') || '-'}</div>,
+    },
+    {
+      accessorKey: 'HD',
+      header: 'Hạn dùng',
+      cell: ({ row }) => {
+        const date = row.getValue('HD') as string;
+        return <div>{date ? formatDate(date) : '-'}</div>;
+      },
+    },
+    {
+      accessorKey: 'delivery_man',
+      header: 'Người giao',
+      cell: ({ row }) => <div>{row.getValue('delivery_man') || '-'}</div>,
+    },
+    {
+      accessorKey: 'receiver',
+      header: 'Người nhận',
+      cell: ({ row }) => <div>{row.getValue('receiver') || '-'}</div>,
+    },
+    {
+      accessorKey: 'chaiso',
+      header: 'Chai số',
+      cell: ({ row }) => <div>{row.getValue('chaiso') || '-'}</div>,
+    },
+    {
+      accessorKey: 'ngaymo',
+      header: 'Ngày mở',
+      cell: ({ row }) => {
+        const date = row.getValue('ngaymo') as string;
+        return <div>{date ? formatDate(date) : '-'}</div>;
+      },
+    },
+    {
+      accessorKey: 'nguoimo',
+      header: 'Người mở',
+      cell: ({ row }) => <div>{row.getValue('nguoimo') || '-'}</div>,
+    },
+    {
+      accessorKey: 'note',
+      header: 'Ghi chú',
+      cell: ({ row }) => <div>{row.getValue('note') || '-'}</div>,
+    },
+    {
+      accessorKey: 'Sub',
+      header: 'Mã phụ',
+      cell: ({ row }) => <div>{row.getValue('Sub') || '-'}</div>,
+    },
+    {
+      accessorKey: 'state',
+      header: 'Trạng thái',
+      cell: ({ row }) => {
+        const state = row.getValue('state') as string;
+        return (
+          <Badge variant={state?.toLowerCase().includes('quá hạn') ? 'destructive' : 'outline'}>
+            {state || 'Hoạt động'}
+          </Badge>
+        );
+      },
+    },
+    {
+      accessorKey: 'totalinmonth',
+      header: 'Tổng tháng',
+      cell: ({ row }) => <div>{row.getValue('totalinmonth') || '-'}</div>,
+    },
+    {
+      accessorKey: 'inventory',
+      header: 'Tồn kho',
+      cell: ({ row }) => <div>{row.getValue('inventory') || '-'}</div>,
+    },
+    {
+      id: 'actions',
+      header: 'Thao tác',
+      enableHiding: false,
+      cell: ({ row }) => (
+        <div className="flex space-x-1 justify-center">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedChemical(row.original);
+              setShowQR(false);
+            }}
+            title="Xem chi tiết"
+            className="h-8 px-2"
+          >
+            <Eye className="h-4 w-4 mr-1" />
+            <span>Chi tiết</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedChemical(row.original);
+              setIsBottlesDialogOpen(true);
+            }}
+            title="Xem chai hóa chất"
+            className="h-8 px-2"
+          >
+            <Beaker className="h-4 w-4 mr-1" />
+            <span>Chai</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setEditingChemical(row.original);
+              setIsEditDialogOpen(true);
+            }}
+            title="Chỉnh sửa"
+            className="h-8 px-2"
+          >
+            <Edit className="h-4 w-4 mr-1" />
+            <span>Sửa</span>
+          </Button>
+        </div>
+      ),
+    },
+  ], []);
+  
+  // Filter visible columns based on user selection but always include actions column
+  const visibleColumns = useMemo(() => {
+    return allColumns.map(column => {
+      const key = column.id || '';
+      // If it's the actions column, it's always visible
+      if (key === 'actions') return column;
+      
+      // Otherwise, check if it's selected by the user
+      if (selectedColumns[key]) return column;
+      
+      // If not selected, create a copy with visible: false
+      return {
+        ...column,
+        enableHiding: true,
+        meta: {
+          ...column.meta,
+          hidden: true
+        }
+      };
+    });
+  }, [allColumns, selectedColumns]);
+
+  // Filter data based on search term
+  const filteredData = useMemo(() => {
+    if (!searchTerm) return chemicals;
+    
+    return chemicals.filter((chemical: Chemical) => {
+      // Search in all text fields
+      return (
+        chemical.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        chemical.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        chemical.xuatxu?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        chemical.solo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        chemical.note?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    });
+  }, [chemicals, searchTerm]);
+
+  // Helper function to format dates
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '-';
+    
+    // Check if dateString is already in ISO format
+    if (dateString.includes('T')) {
+      return format(new Date(dateString), 'dd/MM/yyyy', { locale: vi });
+    }
+    
+    // If it's in dd/mm/yyyy format
+    const parts = dateString.split('/');
+    if (parts.length === 3) {
+      // Parse as dd/mm/yyyy
+      const [day, month, year] = parts;
+      return `${day}/${month}/${year}`;
+    }
+    
+    return dateString;
+  };
+  
+  // Helper function to format dates for input fields (YYYY-MM-DD)
+  const formatDateForInput = (dateString: string) => {
+    if (!dateString) return '';
+    
+    // If it's in ISO format
+    if (dateString.includes('T')) {
+      return format(new Date(dateString), 'yyyy-MM-dd');
+    }
+    
+    // If it's in dd/mm/yyyy format
+    const parts = dateString.split('/');
+    if (parts.length === 3) {
+      // Parse as dd/mm/yyyy
+      const [day, month, year] = parts;
+      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    }
+    
+    // Try to parse other formats
+    try {
+      const date = new Date(dateString);
+      if (!isNaN(date.getTime())) {
+        return format(date, 'yyyy-MM-dd');
+      }
+    } catch (e) {
+      // ignore parse errors
+    }
+    
+    return dateString;
+  };
+
+  // Toggle column visibility
+  const toggleColumn = (key: string) => {
+    setSelectedColumns(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
+  
+  // Hàm tạo mã QR cho chai hóa chất
+  const generateAndShowQRCode = (chemical: Chemical) => {
+    if (!chemical) return;
+    
+    // Tạo URL cho mã QR
+    const qrUrl = `${window.location.origin}/chemicals/${chemical.id}`;
+    setBottleQrUrl(qrUrl);
+    
+    // Tạo SVG QR code
+    const qrSvg = (
+      <QRCodeSVG
+        value={qrUrl}
+        size={200}
+        level="H"
+        includeMargin={true}
+        imageSettings={{
+          src: '/images/logo-small.png',
+          x: undefined,
+          y: undefined,
+          height: 24,
+          width: 24,
+          excavate: true,
+        }}
+      />
+    );
+    
+    // Chuyển đổi thành string SVG
+    const svgString = ReactDOMServer.renderToString(qrSvg);
+    setBottleQrCode(svgString);
+    
+    // Hiển thị dialog QR code
+    setShowBottleQR(true);
+  };
+
+  // Mutation hooks for CRUD operations
+  const createChemicalMutation = useMutation({
+    mutationFn: async (data: Omit<Chemical, 'id'>) => {
+      const response = await fetch('/api/chemicals', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Lỗi khi tạo hóa chất mới');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Thành công',
+        description: 'Hóa chất mới đã được tạo thành công',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chemicals'] });
+      setIsCreateDialogOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Lỗi',
+        description: `Không thể tạo hóa chất: ${error.message}`,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  const updateChemicalMutation = useMutation({
+    mutationFn: async (data: Chemical) => {
+      const response = await fetch(`/api/chemicals/${data.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Lỗi khi cập nhật hóa chất');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Thành công',
+        description: 'Hóa chất đã được cập nhật thành công',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chemicals'] });
+      setIsEditDialogOpen(false);
+      setEditingChemical(null);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Lỗi',
+        description: `Không thể cập nhật hóa chất: ${error.message}`,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  const deleteChemicalMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/chemicals/${id}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Lỗi khi xóa hóa chất');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Thành công',
+        description: 'Hóa chất đã được xóa thành công',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chemicals'] });
+      setIsDeleteDialogOpen(false);
+      setDeletingChemical(null);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Lỗi',
+        description: `Không thể xóa hóa chất: ${error.message}`,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  // Mutation để tạo chai mới
+  const createBottleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch('/api/chemical-bottles', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Lỗi khi tạo chai mới');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Thành công',
+        description: 'Chai hóa chất mới đã được tạo thành công',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chemicals', selectedChemical?.id, 'bottles'] });
+      setIsAddBottleOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Lỗi',
+        description: `Không thể tạo chai hóa chất: ${error.message}`,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  // Mutation để cập nhật chai
+  const updateBottleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch(`/api/chemical-bottles/${data.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Lỗi khi cập nhật chai');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Thành công',
+        description: 'Chai hóa chất đã được cập nhật thành công',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chemicals', selectedChemical?.id, 'bottles'] });
+      setIsEditBottleOpen(false);
+      setSelectedBottle(null);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Lỗi',
+        description: `Không thể cập nhật chai hóa chất: ${error.message}`,
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  // Mutation để ghi nhận sử dụng chai
+  const createUsageMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch('/api/bottle-usage', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Lỗi khi ghi nhận sử dụng');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Thành công',
+        description: 'Đã ghi nhận sử dụng hóa chất thành công',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/chemical-bottles', selectedBottle?.id, 'usage'] });
+      setIsAddUsageOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        title: 'Lỗi',
+        description: `Không thể ghi nhận sử dụng: ${error.message}`,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Export to CSV
+  const exportToCSV = () => {
+    // Filter only visible columns
+    const headers = visibleColumns
+      .filter(col => col.id !== 'actions')
+      .map(col => col.header as string);
+    
+    const rows = filteredData.map((chemical: Chemical) => {
+      return visibleColumns
+        .filter(col => col.id !== 'actions')
+        .map(col => {
+          const key = col.id || '';
+          // Use accessorKey instead of accessorFn
+          return String(chemical[key as keyof Chemical] || '');
+        });
+    });
+    
+    // Convert to CSV
+    const csvContent = [
+      headers.join(','),
+      ...rows.map((row: string[]) => row.join(','))
+    ].join('\n');
+    
+    // Download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'hoa-chat.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: 'Xuất file thành công',
+      description: 'Dữ liệu hóa chất đã được xuất thành công dưới dạng CSV',
+    });
+  };
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-primary rounded-full mx-auto mb-4"></div>
+          <p>Đang tải dữ liệu hóa chất...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (isError) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p className="text-destructive mb-4">Không thể tải dữ liệu hóa chất. Vui lòng thử lại sau.</p>
+          <Button onClick={() => refetch()}>Thử lại</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      <div className="flex items-center mb-6">
+        <Link href="/inventory">
+          <Button variant="outline" size="sm" className="mr-4">
+            <ChevronLeft className="h-4 w-4 mr-1" /> Quay lại
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold">Quản lý hóa chất</h1>
+          <p className="text-muted-foreground">Danh sách và thông tin chi tiết về các hóa chất trong hệ thống</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Tổng số hóa chất</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{chemicals.length}</div>
+            <p className="text-xs text-muted-foreground">Số lượng hóa chất trong kho</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Còn hạn sử dụng</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {chemicals.filter((item: Chemical) => !item.state?.toLowerCase().includes('quá hạn')).length}
+            </div>
+            <p className="text-xs text-muted-foreground">Số lượng hóa chất còn hạn sử dụng</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Đã hết hạn</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">
+              {chemicals.filter((item: Chemical) => item.state?.toLowerCase().includes('quá hạn')).length}
+            </div>
+            <p className="text-xs text-muted-foreground">Số lượng hóa chất đã hết hạn</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="bg-background rounded-lg shadow border mb-6">
+        <div className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b">
+          <div className="relative w-full md:w-96">
+            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Tìm kiếm theo tên, mã, xuất xứ..."
+              className="pl-8"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex space-x-2">
+            <Button variant="outline" size="sm" onClick={() => setIsColumnSelectOpen(!isColumnSelectOpen)}>
+              {isColumnSelectOpen ? 'Ẩn tùy chọn cột' : 'Tùy chọn hiển thị cột'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportToCSV}>
+              <Download className="h-4 w-4 mr-1" /> Xuất CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer className="h-4 w-4 mr-1" /> In danh sách
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setIsImportDialogOpen(true)}>
+              <FileUp className="h-4 w-4 mr-1" /> Nhập dữ liệu
+            </Button>
+            <Button variant="default" size="sm" onClick={() => setIsCreateDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-1" /> Thêm mới
+            </Button>
+          </div>
+        </div>
+
+        {isColumnSelectOpen && (
+          <div className="p-4 border-b bg-muted/30">
+            <h3 className="font-medium mb-3 flex items-center text-sm text-muted-foreground">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="9" y1="3" x2="9" y2="21"></line>
+              </svg>
+              CHỌN CỘT HIỂN THỊ
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              {allColumns.filter(col => col.id !== 'actions').map(column => {
+                const key = column.id || '';
+                return (
+                  <div key={key} className="flex items-center space-x-2 bg-background rounded p-1.5 shadow-sm border">
+                    <Checkbox 
+                      id={`column-${key}`} 
+                      checked={selectedColumns[key] || false}
+                      onCheckedChange={() => toggleColumn(key)}
+                    />
+                    <Label 
+                      htmlFor={`column-${key}`} 
+                      className="text-xs w-full cursor-pointer"
+                    >{column.header as string}</Label>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="p-0">
+          <DataTable 
+            columns={visibleColumns} 
+            data={filteredData.map((item: Chemical) => ({
+              ...item,
+              onClick: () => {
+                setSelectedChemical(item);
+                setShowQR(false);
+              }
+            }))} 
+            pageSize={10}
+            searchableColumns={[]}
+          />
+        </div>
+      </div>
+
+      {/* Detail modal for selected chemical */}
+      {selectedChemical && !showQR && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold">Chi tiết hóa chất</h2>
+                <Button variant="ghost" size="icon" onClick={() => setSelectedChemical(null)}>
+                  <span className="sr-only">Đóng</span>
+                  <span aria-hidden="true">&times;</span>
+                </Button>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-medium text-muted-foreground">Thông tin cơ bản</h3>
+                  <div className="mt-2 space-y-2">
+                    <p><span className="font-medium">Mã:</span> {selectedChemical.code}</p>
+                    <p><span className="font-medium">Tên:</span> {selectedChemical.name}</p>
+                    <p><span className="font-medium">Quy cách:</span> {selectedChemical.quycach || '-'}</p>
+                    <p><span className="font-medium">Xuất xứ:</span> {selectedChemical.xuatxu || '-'}</p>
+                    <p><span className="font-medium">Số lô:</span> {selectedChemical.solo || '-'}</p>
+                    <p><span className="font-medium">Hàm lượng:</span> {selectedChemical.hamluong || '-'}</p>
+                    <p><span className="font-medium">Chai số:</span> {selectedChemical.chaiso || '-'}</p>
+                    <p><span className="font-medium">Mã phụ:</span> {selectedChemical.Sub || '-'}</p>
+                  </div>
+                </div>
+                
+                <div>
+                  <h3 className="font-medium text-muted-foreground">Thông tin sử dụng</h3>
+                  <div className="mt-2 space-y-2">
+                    <p><span className="font-medium">Ngày nhập:</span> {selectedChemical.ngaynhap ? formatDate(selectedChemical.ngaynhap) : '-'}</p>
+                    <p><span className="font-medium">Hạn dùng:</span> {selectedChemical.HD ? formatDate(selectedChemical.HD) : '-'}</p>
+                    <p><span className="font-medium">Người giao:</span> {selectedChemical.delivery_man || '-'}</p>
+                    <p><span className="font-medium">Người nhận:</span> {selectedChemical.receiver || '-'}</p>
+                    <p><span className="font-medium">Ngày mở:</span> {selectedChemical.ngaymo ? formatDate(selectedChemical.ngaymo) : '-'}</p>
+                    <p><span className="font-medium">Người mở:</span> {selectedChemical.nguoimo || '-'}</p>
+                    <p><span className="font-medium">Trạng thái:</span> {selectedChemical.state || 'Hoạt động'}</p>
+                    <p><span className="font-medium">Tồn kho:</span> {selectedChemical.inventory || '-'}</p>
+                  </div>
+                </div>
+              </div>
+              
+              {selectedChemical.note && (
+                <div className="mt-4">
+                  <h3 className="font-medium text-muted-foreground">Ghi chú</h3>
+                  <p className="mt-1 p-2 bg-muted rounded">{selectedChemical.note}</p>
+                </div>
+              )}
+              
+                      <div className="mt-6 flex justify-end space-x-2">
+                <Button variant="outline" onClick={() => setSelectedChemical(null)}>Đóng</Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowQR(true);
+                  }}
+                >
+                  <QrCode className="h-4 w-4 mr-1" /> Xem mã QR
+                </Button>
+                <Button 
+                  variant="default" 
+                  onClick={() => {
+                    setIsBottlesDialogOpen(true);
+                  }}
+                >
+                  <Beaker className="h-4 w-4 mr-1" /> Xem {selectedChemical?.chaiso ? `chai ${selectedChemical.chaiso}` : 'tất cả các chai'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* QR code modal */}
+      {/* We're not using the main QR display anymore since we generate QR codes per bottle */}
+      {selectedChemical && showQR && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg shadow-lg w-full max-w-md">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold">Mã QR của Chai</h2>
+                <Button variant="ghost" size="icon" onClick={() => setShowQR(false)}>
+                  <span className="sr-only">Đóng</span>
+                  <span aria-hidden="true">&times;</span>
+                </Button>
+              </div>
+              
+              <div className="flex flex-col items-center justify-center my-4">
+                <div className="text-center mb-4">
+                  <p className="text-muted-foreground">Mã QR được tạo cho từng chai cụ thể.</p>
+                  <p className="text-muted-foreground">Vui lòng chọn "Chai" để xem danh sách các chai và tạo mã QR cho chai cụ thể.</p>
+                </div>
+              </div>
+              
+              <div className="mt-6 flex justify-center">
+                <Button 
+                  variant="default" 
+                  onClick={() => {
+                    setShowQR(false);
+                    setIsBottlesDialogOpen(true);
+                  }}
+                >
+                  <Beaker className="h-4 w-4 mr-1" />
+                  Xem danh sách chai
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Create Chemical Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Thêm hóa chất mới</DialogTitle>
+          </DialogHeader>
+          
+          {/* Form cho tạo hóa chất mới */}
+          <div className="py-4">
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const data: Partial<Chemical> = {
+                  code: formData.get('code') as string,
+                  name: formData.get('name') as string,
+                  ngaynhap: formData.get('ngaynhap') as string,
+                  quycach: formData.get('quycach') as string,
+                  xuatxu: formData.get('xuatxu') as string,
+                  solo: formData.get('solo') as string,
+                  hamluong: formData.get('hamluong') as string,
+                  HD: formData.get('HD') as string,
+                  delivery_man: formData.get('delivery_man') as string,
+                  receiver: formData.get('receiver') as string,
+                  chaiso: formData.get('chaiso') as string,
+                  note: formData.get('note') as string,
+                  state: formData.get('state') as string,
+                  inventory: formData.get('inventory') as string,
+                };
+                
+                createChemicalMutation.mutate(data as Omit<Chemical, 'id'>);
+              }}
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="code">Mã hóa chất <span className="text-destructive">*</span></Label>
+                  <Input id="code" name="code" required placeholder="Nhập mã hóa chất..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="name">Tên hóa chất <span className="text-destructive">*</span></Label>
+                  <Input id="name" name="name" required placeholder="Nhập tên hóa chất..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="ngaynhap">Ngày nhập</Label>
+                  <Input id="ngaynhap" name="ngaynhap" type="date" />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="quycach">Quy cách</Label>
+                  <Input id="quycach" name="quycach" placeholder="Ví dụ: 500ml, 1kg..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="xuatxu">Xuất xứ</Label>
+                  <Input id="xuatxu" name="xuatxu" placeholder="Nhập xuất xứ..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="solo">Số lô</Label>
+                  <Input id="solo" name="solo" placeholder="Nhập số lô..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="hamluong">Hàm lượng</Label>
+                  <Input id="hamluong" name="hamluong" placeholder="Ví dụ: 98%..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="HD">Hạn dùng</Label>
+                  <Input id="HD" name="HD" type="date" />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="delivery_man">Người giao</Label>
+                  <Input id="delivery_man" name="delivery_man" placeholder="Nhập tên người giao..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="receiver">Người nhận</Label>
+                  <Input id="receiver" name="receiver" placeholder="Nhập tên người nhận..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="chaiso">Chai số</Label>
+                  <Input id="chaiso" name="chaiso" placeholder="Nhập chai số..." />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="state">Trạng thái</Label>
+                  <Input id="state" name="state" placeholder="Ví dụ: Hoạt động, Quá hạn..." defaultValue="Hoạt động" />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="inventory">Tồn kho</Label>
+                  <Input id="inventory" name="inventory" placeholder="Nhập số lượng tồn kho..." />
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="note">Ghi chú</Label>
+                <Input id="note" name="note" placeholder="Nhập ghi chú..." />
+              </div>
+              
+              <DialogFooter className="mt-6">
+                <Button variant="outline" type="button" onClick={() => setIsCreateDialogOpen(false)}>Hủy</Button>
+                <Button type="submit" disabled={createChemicalMutation.isPending}>
+                  {createChemicalMutation.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2">&#10227;</span>
+                      Đang xử lý...
+                    </>
+                  ) : (
+                    <>Thêm mới</>
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Edit Chemical Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+        setIsEditDialogOpen(open);
+        if (!open) setEditingChemical(null);
+      }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          {editingChemical && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Chỉnh sửa hóa chất</DialogTitle>
+              </DialogHeader>
+              
+              <div className="py-4">
+                <form 
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const formData = new FormData(e.currentTarget);
+                    const data: Chemical = {
+                      ...editingChemical,
+                      code: formData.get('code') as string,
+                      name: formData.get('name') as string,
+                      ngaynhap: formData.get('ngaynhap') as string,
+                      quycach: formData.get('quycach') as string,
+                      xuatxu: formData.get('xuatxu') as string,
+                      solo: formData.get('solo') as string,
+                      hamluong: formData.get('hamluong') as string,
+                      HD: formData.get('HD') as string,
+                      delivery_man: formData.get('delivery_man') as string,
+                      receiver: formData.get('receiver') as string,
+                      chaiso: formData.get('chaiso') as string,
+                      note: formData.get('note') as string,
+                      state: formData.get('state') as string,
+                      inventory: formData.get('inventory') as string,
+                    };
+                    
+                    updateChemicalMutation.mutate(data);
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-code">Mã hóa chất <span className="text-destructive">*</span></Label>
+                      <Input 
+                        id="edit-code" 
+                        name="code" 
+                        required 
+                        defaultValue={editingChemical.code} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-name">Tên hóa chất <span className="text-destructive">*</span></Label>
+                      <Input 
+                        id="edit-name" 
+                        name="name" 
+                        required 
+                        defaultValue={editingChemical.name} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-ngaynhap">Ngày nhập</Label>
+                      <Input 
+                        id="edit-ngaynhap" 
+                        name="ngaynhap" 
+                        type="date" 
+                        defaultValue={editingChemical.ngaynhap?.includes('T') 
+                          ? new Date(editingChemical.ngaynhap).toISOString().slice(0, 10) 
+                          : editingChemical.ngaynhap
+                        } 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-quycach">Quy cách</Label>
+                      <Input 
+                        id="edit-quycach" 
+                        name="quycach" 
+                        defaultValue={editingChemical.quycach} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-xuatxu">Xuất xứ</Label>
+                      <Input 
+                        id="edit-xuatxu" 
+                        name="xuatxu" 
+                        defaultValue={editingChemical.xuatxu} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-solo">Số lô</Label>
+                      <Input 
+                        id="edit-solo" 
+                        name="solo" 
+                        defaultValue={editingChemical.solo} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-hamluong">Hàm lượng</Label>
+                      <Input 
+                        id="edit-hamluong" 
+                        name="hamluong" 
+                        defaultValue={editingChemical.hamluong} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-HD">Hạn dùng</Label>
+                      <Input 
+                        id="edit-HD" 
+                        name="HD" 
+                        type="date" 
+                        defaultValue={editingChemical.HD?.includes('T') 
+                          ? new Date(editingChemical.HD).toISOString().slice(0, 10) 
+                          : editingChemical.HD
+                        } 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-delivery_man">Người giao</Label>
+                      <Input 
+                        id="edit-delivery_man" 
+                        name="delivery_man" 
+                        defaultValue={editingChemical.delivery_man} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-receiver">Người nhận</Label>
+                      <Input 
+                        id="edit-receiver" 
+                        name="receiver" 
+                        defaultValue={editingChemical.receiver} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-chaiso">Chai số</Label>
+                      <Input 
+                        id="edit-chaiso" 
+                        name="chaiso" 
+                        defaultValue={editingChemical.chaiso} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-state">Trạng thái</Label>
+                      <Input 
+                        id="edit-state" 
+                        name="state" 
+                        defaultValue={editingChemical.state || 'Hoạt động'} 
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-inventory">Tồn kho</Label>
+                      <Input 
+                        id="edit-inventory" 
+                        name="inventory" 
+                        defaultValue={editingChemical.inventory} 
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-note">Ghi chú</Label>
+                    <Input 
+                      id="edit-note" 
+                      name="note" 
+                      defaultValue={editingChemical.note} 
+                    />
+                  </div>
+                  
+                  <DialogFooter className="mt-6">
+                    <Button variant="outline" type="button" onClick={() => {
+                      setIsEditDialogOpen(false);
+                      setEditingChemical(null);
+                    }}>Hủy</Button>
+                    <Button type="submit" disabled={updateChemicalMutation.isPending}>
+                      {updateChemicalMutation.isPending ? (
+                        <>
+                          <span className="animate-spin mr-2">&#10227;</span>
+                          Đang xử lý...
+                        </>
+                      ) : (
+                        <>Cập nhật</>
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Import Data Dialog */}
+      <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Nhập dữ liệu hóa chất</DialogTitle>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <div className="mb-4 text-sm text-muted-foreground">
+              Tải lên file CSV chứa dữ liệu hóa chất. Hệ thống sẽ nhập dữ liệu từ file này vào cơ sở dữ liệu.
+            </div>
+            
+            <div 
+              className="flex flex-col items-center justify-center border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center"
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                e.currentTarget.classList.add('border-primary');
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                e.currentTarget.classList.remove('border-primary');
+              }}
+              onDrop={async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                e.currentTarget.classList.remove('border-primary');
+                
+                const files = e.dataTransfer.files;
+                if (files.length === 0) return;
+                
+                const file = files[0];
+                if (!file.name.endsWith('.csv')) {
+                  toast({
+                    title: 'Định dạng file không hợp lệ',
+                    description: 'Vui lòng chỉ tải lên file CSV',
+                    variant: 'destructive',
+                  });
+                  return;
+                }
+                
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                try {
+                  const response = await fetch('/api/chemicals/import', {
+                    method: 'POST',
+                    body: formData,
+                  });
+                  
+                  if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Không thể nhập dữ liệu');
+                  }
+                  
+                  const result = await response.json();
+                  toast({
+                    title: 'Nhập dữ liệu thành công',
+                    description: `Đã nhập ${result.count || 'các'} hóa chất từ file CSV`,
+                  });
+                  
+                  queryClient.invalidateQueries({ queryKey: ['/api/chemicals'] });
+                  setIsImportDialogOpen(false);
+                } catch (error: any) {
+                  toast({
+                    title: 'Lỗi khi nhập dữ liệu',
+                    description: error.message,
+                    variant: 'destructive',
+                  });
+                }
+              }}
+            >
+              <Upload className="h-8 w-8 mb-4 text-muted-foreground" />
+              <div className="mb-2 font-medium">Kéo thả file vào đây hoặc nhấn để chọn</div>
+              <p className="text-xs text-muted-foreground mb-4">
+                Hỗ trợ file: CSV
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                className="hidden"
+                accept=".csv"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  
+                  const formData = new FormData();
+                  formData.append('file', file);
+                  
+                  try {
+                    const response = await fetch('/api/chemicals/import', {
+                      method: 'POST',
+                      body: formData,
+                    });
+                    
+                    if (!response.ok) {
+                      const errorData = await response.json();
+                      throw new Error(errorData.message || 'Không thể nhập dữ liệu');
+                    }
+                    
+                    const result = await response.json();
+                    toast({
+                      title: 'Nhập dữ liệu thành công',
+                      description: `Đã nhập ${result.count || 'các'} hóa chất từ file CSV`,
+                    });
+                    
+                    queryClient.invalidateQueries({ queryKey: ['/api/chemicals'] });
+                    setIsImportDialogOpen(false);
+                  } catch (error: any) {
+                    toast({
+                      title: 'Lỗi khi nhập dữ liệu',
+                      description: error.message,
+                      variant: 'destructive',
+                    });
+                  } finally {
+                    // Reset input
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = '';
+                    }
+                  }
+                }}
+              />
+              <Button
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-2"
+              >
+                Chọn file
+              </Button>
+            </div>
+            
+            <div className="mt-4 text-xs text-muted-foreground">
+              <p className="font-medium mb-1">Lưu ý:</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>File CSV phải đúng định dạng với các cột tương tự như dữ liệu hiện tại</li>
+                <li>Mã (code) và tên (name) là bắt buộc cho mỗi hóa chất</li>
+                <li>Dữ liệu sẽ được thêm vào hệ thống, không ghi đè dữ liệu hiện có</li>
+                <li>Nếu có lỗi trong quá trình nhập, hệ thống sẽ bỏ qua dòng đó và tiếp tục</li>
+              </ul>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsImportDialogOpen(false)}>Hủy</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog 
+        open={isDeleteDialogOpen} 
+        onOpenChange={(open) => {
+          setIsDeleteDialogOpen(open);
+          if (!open) setDeletingChemical(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xác nhận xóa hóa chất</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc chắn muốn xóa hóa chất này? Thao tác này không thể hoàn tác.
+              {deletingChemical && (
+                <div className="mt-2 p-2 bg-muted rounded-md">
+                  <p><strong>Mã:</strong> {deletingChemical.code}</p>
+                  <p><strong>Tên:</strong> {deletingChemical.name}</p>
+                </div>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setIsDeleteDialogOpen(false);
+              setDeletingChemical(null);
+            }}>Hủy</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                if (deletingChemical) {
+                  deleteChemicalMutation.mutate(deletingChemical.id);
+                }
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteChemicalMutation.isPending}
+            >
+              {deleteChemicalMutation.isPending ? (
+                <>
+                  <span className="animate-spin mr-2">&#10227;</span>
+                  Đang xử lý...
+                </>
+              ) : (
+                <>Xóa</>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bottles Dialog */}
+      <Dialog 
+        open={isBottlesDialogOpen} 
+        onOpenChange={(open) => {
+          setIsBottlesDialogOpen(open);
+          if (!open) {
+            setSelectedBottle(null);
+            setIsUsageHistoryDialogOpen(false);
+          }
+        }}
+      >
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedChemical && (
+                <span>Thông tin chai hóa chất: {selectedChemical.name} ({selectedChemical.code})</span>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              Quản lý thông tin chai hóa chất
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedChemical && (
+            <div className="py-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-medium text-sm mb-2">Thông tin hóa chất</h3>
+                    <div className="bg-muted/30 p-3 rounded-md space-y-1.5">
+                      <p className="text-sm"><span className="font-medium">Tên:</span> {selectedChemical.name}</p>
+                      <p className="text-sm"><span className="font-medium">Mã:</span> {selectedChemical.code}</p>
+                      <p className="text-sm"><span className="font-medium">Quy cách:</span> {selectedChemical.quycach || '-'}</p>
+                      <p className="text-sm"><span className="font-medium">Xuất xứ:</span> {selectedChemical.xuatxu || '-'}</p>
+                      <p className="text-sm"><span className="font-medium">Số lô:</span> {selectedChemical.solo || '-'}</p>
+                      <p className="text-sm"><span className="font-medium">Ngày nhập:</span> {selectedChemical.ngaynhap ? formatDate(selectedChemical.ngaynhap) : '-'}</p>
+                      <p className="text-sm"><span className="font-medium">Hạn dùng:</span> {selectedChemical.HD ? formatDate(selectedChemical.HD) : '-'}</p>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="font-medium text-sm mb-2">Thông tin chai</h3>
+                    <div className="bg-muted/30 p-3 rounded-md space-y-1.5">
+                      <p className="text-sm"><span className="font-medium">Chai số:</span> {selectedChemical.chaiso || 'Chưa đánh số'}</p>
+                      <p className="text-sm"><span className="font-medium">Ngày mở:</span> {selectedChemical.ngaymo ? formatDate(selectedChemical.ngaymo) : 'Chưa mở'}</p>
+                      <p className="text-sm"><span className="font-medium">Người mở:</span> {selectedChemical.nguoimo || '-'}</p>
+                      <p className="text-sm"><span className="font-medium">Trạng thái:</span> {selectedChemical.state || 'Còn hạn'}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-medium text-sm mb-2">Cập nhật thông tin chai</h3>
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label htmlFor="bottle-number">Chai số</Label>
+                          <Input 
+                            id="bottle-number" 
+                            placeholder="Nhập số chai"
+                            defaultValue={selectedChemical.chaiso || ''}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="open-date">Ngày mở</Label>
+                          <Input 
+                            id="open-date" 
+                            type="date"
+                            defaultValue={selectedChemical.ngaymo ? formatDateForInput(selectedChemical.ngaymo) : ''}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label htmlFor="opener">Người mở</Label>
+                          <Input 
+                            id="opener" 
+                            placeholder="Nhập tên người mở"
+                            defaultValue={selectedChemical.nguoimo || ''}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="status">Trạng thái</Label>
+                          <Select defaultValue={selectedChemical.state || 'active'}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Chọn trạng thái" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="active">Còn hạn</SelectItem>
+                              <SelectItem value="expired">Quá hạn</SelectItem>
+                              <SelectItem value="used">Đã sử dụng hết</SelectItem>
+                              <SelectItem value="discarded">Đã loại bỏ</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="note">Ghi chú</Label>
+                        <Textarea 
+                          id="note" 
+                          placeholder="Nhập ghi chú về chai hóa chất"
+                          rows={3}
+                          defaultValue={selectedChemical.note || ''}
+                        />
+                      </div>
+                      
+                      <div className="flex space-x-2 pt-2">
+                        <Button 
+                          className="flex-1"
+                          onClick={() => {
+                            // Implement update functionality
+                            updateChemicalMutation.mutate({
+                              ...selectedChemical,
+                              chaiso: (document.getElementById('bottle-number') as HTMLInputElement).value,
+                              ngaymo: (document.getElementById('open-date') as HTMLInputElement).value,
+                              nguoimo: (document.getElementById('opener') as HTMLInputElement).value,
+                              note: (document.getElementById('note') as HTMLTextAreaElement).value,
+                              state: (document.querySelector('[data-radix-select-value]') as HTMLElement)?.textContent || selectedChemical.state,
+                            });
+                            setIsBottlesDialogOpen(false);
+                          }}
+                        >
+                          Cập nhật thông tin
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          onClick={() => generateAndShowQRCode(selectedChemical)}
+                        >
+                          Tạo mã QR
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-4 pt-4 border-t">
+                <h3 className="font-medium text-sm mb-2">Lịch sử sử dụng</h3>
+                <p className="text-muted-foreground text-sm">Ghi nhận các lần sử dụng hóa chất này sẽ được hiển thị ở đây.</p>
+                <div className="mt-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => {
+                      toast({
+                        title: "Chức năng sử dụng hóa chất",
+                        description: "Tính năng này đang được phát triển",
+                      });
+                    }}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Ghi nhận sử dụng
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-2"
+                onClick={() => {
+                  toast({
+                    title: "Chức năng tạo chai hóa chất",
+                    description: "Tính năng này đang được phát triển.",
+                  });
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" /> Thêm chai mới
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="border rounded-md overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-muted/50">
+                      <th className="px-4 py-2 text-left">Số lô</th>
+                      <th className="px-4 py-2 text-left">Chai số</th>
+                      <th className="px-4 py-2 text-left">Ngày nhập</th>
+                      <th className="px-4 py-2 text-left">Hạn dùng</th>
+                      <th className="px-4 py-2 text-left">Nồng độ</th>
+                      <th className="px-4 py-2 text-left">Ngày mở</th>
+                      <th className="px-4 py-2 text-left">Trạng thái</th>
+                      <th className="px-4 py-2 text-left">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bottles.map((bottle: ChemicalBottle) => (
+                      <tr key={bottle.id} className="border-b hover:bg-muted/20">
+                        <td className="px-4 py-2">{bottle.batch_number || '-'}</td>
+                        <td className="px-4 py-2">{bottle.bottle_number || '-'}</td>
+                        <td className="px-4 py-2">{bottle.entry_date ? formatDate(bottle.entry_date) : '-'}</td>
+                        <td className="px-4 py-2">{bottle.expiry_date ? formatDate(bottle.expiry_date) : '-'}</td>
+                        <td className="px-4 py-2">{bottle.concentration || '-'}</td>
+                        <td className="px-4 py-2">{bottle.open_date ? formatDate(bottle.open_date) : '-'}</td>
+                        <td className="px-4 py-2">
+                          <Badge variant={
+                            bottle.status?.toLowerCase().includes('hết') 
+                              ? 'destructive' 
+                              : bottle.status?.toLowerCase().includes('mở') 
+                                ? 'outline' 
+                                : 'default'
+                          }>
+                            {bottle.status || 'Bình thường'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-2">
+                          <div className="flex space-x-1">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => {
+                                setSelectedBottle(bottle);
+                                setIsUsageHistoryDialogOpen(true);
+                              }}
+                            >
+                              <History className="h-4 w-4 mr-1" />
+                              Lịch sử
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => {
+                                setSelectedBottle(bottle);
+                                setShowBottleQR(true);
+                              }}
+                            >
+                              <QrCode className="h-4 w-4 mr-1" />
+                              QR
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Usage History Dialog */}
+      <Dialog 
+        open={isUsageHistoryDialogOpen && !!selectedBottle} 
+        onOpenChange={(open) => {
+          setIsUsageHistoryDialogOpen(open);
+        }}
+      >
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Lịch sử sử dụng chai
+            </DialogTitle>
+            <DialogDescription>
+              {selectedBottle && (
+                <span>
+                  Lô: {selectedBottle.batch_number || 'Không có lô'}, 
+                  Chai: {selectedBottle.bottle_number || 'Không có số chai'}
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {usageHistoryLoading ? (
+            <div className="flex items-center justify-center py-6">
+              <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-primary rounded-full"></div>
+              <span className="ml-2">Đang tải lịch sử sử dụng...</span>
+            </div>
+          ) : usageHistory.length === 0 ? (
+            <div className="py-6 text-center">
+              <p className="text-muted-foreground">Chưa có lịch sử sử dụng nào được ghi nhận.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="border rounded-md overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-muted/50">
+                      <th className="px-4 py-2 text-left">Ngày sử dụng</th>
+                      <th className="px-4 py-2 text-left">Số lượng</th>
+                      <th className="px-4 py-2 text-left">Người sử dụng</th>
+                      <th className="px-4 py-2 text-left">Yêu cầu xét nghiệm</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usageHistory.map((usage: BottleUsage) => (
+                      <tr key={usage.id} className="border-b hover:bg-muted/20">
+                        <td className="px-4 py-2">{formatDate(usage.usage_date || usage.usageDate)}</td>
+                        <td className="px-4 py-2">{usage.quantity} {usage.unit}</td>
+                        <td className="px-4 py-2">{usage.userName || 'Không xác định'}</td>
+                        <td className="px-4 py-2">
+                          {usage.testRequestCode ? (
+                            <span className="font-medium">{usage.testRequestCode}</span>
+                          ) : (
+                            <span className="text-muted-foreground">Không có YC XN</span>
+                          )}
+                          {usage.testRequestName && (
+                            <span className="block text-xs text-muted-foreground">
+                              {usage.testRequestName}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsUsageHistoryDialogOpen(false)}>
+              Đóng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bottle QR Code Dialog */}
+      <Dialog 
+        open={showBottleQR && !!selectedBottle} 
+        onOpenChange={(open) => {
+          setShowBottleQR(open);
+        }}
+      >
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Mã QR Của Chai
+            </DialogTitle>
+            <DialogDescription>
+              {selectedBottle && (
+                <span>
+                  Lô: {selectedBottle.batch_number || 'Không có lô'}, 
+                  Chai: {selectedBottle.bottle_number || 'Không có số chai'}
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedBottle && (
+            <div className="flex flex-col items-center justify-center my-4">
+              <QRCodeSVG 
+                value={JSON.stringify({
+                  id: selectedBottle.id,
+                  chemical_id: selectedBottle.chemical_id,
+                  batch_number: selectedBottle.batch_number,
+                  bottle_number: selectedBottle.bottle_number,
+                  type: 'bottle',
+                })}
+                size={200}
+                className="mx-auto mb-4 QRCode"
+              />
+              <div className="text-center mt-4">
+                <div className="bg-muted p-2 rounded-md text-xs overflow-x-auto max-w-full font-mono">
+                  {JSON.stringify({
+                    id: selectedBottle.id,
+                    chemical_id: selectedBottle.chemical_id,
+                    batch_number: selectedBottle.batch_number,
+                    bottle_number: selectedBottle.bottle_number,
+                    type: 'bottle',
+                  }, null, 2)}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowBottleQR(false)}
+            >
+              Đóng
+            </Button>
+            <Button 
+              variant="default"
+              onClick={() => {
+                // Generate printable version
+                const qrCodeEl = document.querySelector('.QRCode') as HTMLElement;
+                if (qrCodeEl) {
+                  const printWindow = window.open('', '_blank');
+                  if (printWindow) {
+                    printWindow.document.write(`
+                      <html>
+                        <head>
+                          <title>QR Code Chai ${selectedBottle?.bottle_number}</title>
+                          <style>
+                            body { 
+                              font-family: system-ui, sans-serif; 
+                              display: flex;
+                              flex-direction: column;
+                              align-items: center;
+                              justify-content: center;
+                              height: 100vh;
+                              margin: 0;
+                              padding: 1rem;
+                            }
+                            .container {
+                              display: flex;
+                              flex-direction: column;
+                              align-items: center;
+                              border: 1px solid #ccc;
+                              padding: 1rem;
+                              border-radius: 0.5rem;
+                            }
+                            .info {
+                              margin-top: 1rem;
+                              text-align: center;
+                            }
+                            h2 {
+                              margin: 0 0 0.5rem 0;
+                              font-size: 1rem;
+                            }
+                            p {
+                              margin: 0.25rem 0;
+                              font-size: 0.875rem;
+                            }
+                          </style>
+                        </head>
+                        <body>
+                          <div class="container">
+                            ${qrCodeEl.outerHTML}
+                            <div class="info">
+                              <h2>Chai ${selectedBottle?.bottle_number}</h2>
+                              <p>Lô: ${selectedBottle?.batch_number || 'N/A'}</p>
+                              <p>ID: ${selectedBottle?.id}</p>
+                            </div>
+                          </div>
+                          <script>
+                            setTimeout(() => {
+                              window.print();
+                              window.close();
+                            }, 500);
+                          </script>
+                        </body>
+                      </html>
+                    `);
+                  }
+                }
+              }}
+            >
+              <Printer className="h-4 w-4 mr-1" />
+              In mã QR
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

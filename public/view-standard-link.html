@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liên kết xem tài liệu tiêu chuẩn</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f8fa;
+      color: #333;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #1a3a6d;
+      border-bottom: 2px solid #e1e8ed;
+      padding-bottom: 15px;
+      margin-top: 0;
+    }
+    
+    p {
+      line-height: 1.6;
+    }
+    
+    .link-list {
+      list-style: none;
+      padding: 0;
+      margin: 30px 0;
+    }
+    
+    .link-item {
+      margin-bottom: 20px;
+      padding: 15px;
+      background-color: #f0f5ff;
+      border-radius: 8px;
+      border-left: 4px solid #1a3a6d;
+    }
+    
+    .link-title {
+      font-weight: bold;
+      color: #1a3a6d;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+    
+    .link-description {
+      margin-bottom: 10px;
+      color: #555;
+    }
+    
+    .link-url {
+      display: block;
+      background-color: #e8f0fe;
+      padding: 10px;
+      border-radius: 5px;
+      font-family: monospace;
+      word-break: break-all;
+    }
+    
+    .note {
+      background-color: #fff8e1;
+      padding: 15px;
+      border-radius: 5px;
+      border-left: 4px solid #ffc107;
+      margin-top: 20px;
+    }
+    
+    .note-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #795548;
+    }
+    
+    .button {
+      display: inline-block;
+      background-color: #1a3a6d;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: 500;
+      margin-top: 10px;
+      transition: background-color 0.2s;
+    }
+    
+    .button:hover {
+      background-color: #0f2a5d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Liên kết xem tài liệu tiêu chuẩn</h1>
+    
+    <p>Dưới đây là các đường link để xem trực tiếp nội dung tài liệu tiêu chuẩn trong hệ thống:</p>
+    
+    <ul class="link-list">
+      <li class="link-item">
+        <div class="link-title">Xem tài liệu theo ID tiêu chuẩn</div>
+        <div class="link-description">Truy cập tài liệu tiêu chuẩn trực tiếp qua ID của tiêu chuẩn (ví dụ: ID=4)</div>
+        <code class="link-url">/view-standard?id=4</code>
+        <a href="/view-standard?id=4" class="button">Mở liên kết</a>
+      </li>
+      
+      <li class="link-item">
+        <div class="link-title">Xem nội dung tài liệu trực tiếp</div>
+        <div class="link-description">Xem file tài liệu gốc trực tiếp mà không tải xuống</div>
+        <code class="link-url">/api/documents/view/4</code>
+        <a href="/api/documents/view/4" class="button">Mở liên kết</a>
+      </li>
+      
+      <li class="link-item">
+        <div class="link-title">Tải tài liệu xuống</div>
+        <div class="link-description">Tải xuống tài liệu tiêu chuẩn dưới dạng file gốc</div>
+        <code class="link-url">/api/documents/download/4</code>
+        <a href="/api/documents/download/4" class="button">Tải xuống</a>
+      </li>
+    </ul>
+    
+    <div class="note">
+      <div class="note-title">Lưu ý:</div>
+      <p>Để truy cập các tài liệu khác, hãy thay đổi số ID trong đường dẫn. Ví dụ: thay đổi từ <code>/view-standard?id=4</code> thành <code>/view-standard?id=5</code> để xem tài liệu có ID là 5.</p>
+      <p>Đối với các tài liệu yêu cầu quyền truy cập, bạn cần đăng nhập với tài khoản có quyền thích hợp.</p>
+    </div>
+    
+    <p><a href="/" class="button">Trở về trang chính</a></p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xem tài liệu tiêu chuẩn</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f8f9fa;
+      color: #333;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      background: linear-gradient(135deg, #1a3a6d 0%, #2a5298 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 8px 8px 0 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+    .document-info {
+      background-color: white;
+      padding: 20px;
+      border-radius: 0 0 8px 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .info-row {
+      display: flex;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .info-group {
+      flex: 1;
+      min-width: 200px;
+      margin-bottom: 10px;
+      margin-right: 15px;
+    }
+    .info-label {
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 5px;
+    }
+    .info-value {
+      padding: 8px;
+      background-color: #f1f5f9;
+      border-radius: 4px;
+      word-break: break-word;
+    }
+    .viewer-container {
+      background-color: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      min-height: 600px;
+      margin-bottom: 20px;
+    }
+    .iframe-viewer {
+      width: 100%;
+      height: 800px;
+      border: none;
+    }
+    .pdf-viewer {
+      width: 100%;
+      height: 800px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #pdf-canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      background-color: white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .controls {
+      padding: 10px 20px;
+      background-color: #eef2f7;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      border-top: 1px solid #ddd;
+    }
+    button {
+      background-color: #1a3a6d;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      margin-right: 10px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: #0f2a5d;
+    }
+    button.secondary {
+      background-color: #6c757d;
+    }
+    button.secondary:hover {
+      background-color: #5a6268;
+    }
+    .page-controls {
+      display: flex;
+      align-items: center;
+      margin-left: auto;
+    }
+    .page-controls span {
+      margin: 0 10px;
+    }
+    input[type="number"] {
+      width: 60px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #ced4da;
+    }
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      font-size: 18px;
+      color: #555;
+    }
+    .error-message {
+      padding: 20px;
+      color: #721c24;
+      background-color: #f8d7da;
+      border: 1px solid #f5c6cb;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 768px) {
+      .info-group {
+        flex: 100%;
+        margin-right: 0;
+      }
+      .page-controls {
+        margin-left: 0;
+        margin-top: 10px;
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Xem tài liệu tiêu chuẩn</h1>
+    </header>
+    
+    <div id="document-info" class="document-info">
+      <div class="loading">Đang tải thông tin tài liệu...</div>
+    </div>
+    
+    <div id="viewer-container" class="viewer-container">
+      <div class="loading">Đang tải tài liệu...</div>
+    </div>
+    
+    <div class="controls">
+      <button id="download-btn" onclick="downloadDocument()">Tải xuống</button>
+      <button id="back-btn" class="secondary" onclick="goBack()">Quay lại</button>
+      
+      <div class="page-controls" id="page-controls" style="display: none;">
+        <button id="prev-page">Trước</button>
+        <span>Trang <input type="number" id="current-page" min="1" value="1"> / <span id="total-pages">0</span></span>
+        <button id="next-page">Sau</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Thiết lập PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    
+    // Trích xuất ID từ URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const standardId = urlParams.get('id');
+    
+    // Biến toàn cục cho PDF.js
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let documentData = null;
+    
+    // Tải thông tin tài liệu
+    async function loadDocumentInfo() {
+      if (!standardId) {
+        showError('Không tìm thấy ID tài liệu trong URL. Vui lòng kiểm tra lại đường dẫn.');
+        return;
+      }
+      
+      try {
+        const response = await fetch(`/api/standards/documents/${standardId}`);
+        
+        if (!response.ok) {
+          if (response.status === 401) {
+            showError('Bạn cần đăng nhập để xem tài liệu này. <a href="/">Đăng nhập</a>');
+          } else if (response.status === 404) {
+            showError('Không tìm thấy tài liệu với ID được cung cấp.');
+          } else {
+            showError(`Lỗi khi tải thông tin tài liệu: ${response.statusText}`);
+          }
+          return;
+        }
+        
+        documentData = await response.json();
+        displayDocumentInfo(documentData);
+        loadDocumentContent(documentData);
+      } catch (error) {
+        console.error('Error loading document info:', error);
+        showError(`Có lỗi xảy ra khi tải thông tin tài liệu: ${error.message}`);
+      }
+    }
+    
+    // Hiển thị thông tin tài liệu
+    function displayDocumentInfo(document) {
+      const infoElement = document.getElementById('document-info');
+      
+      if (!document) {
+        infoElement.innerHTML = '<div class="error-message">Không tìm thấy thông tin tài liệu</div>';
+        return;
+      }
+      
+      const uploadDate = new Date(document.uploaded_at).toLocaleDateString('vi-VN');
+      
+      infoElement.innerHTML = `
+        <div class="info-row">
+          <div class="info-group">
+            <div class="info-label">Mã tiêu chuẩn</div>
+            <div class="info-value">${document.code || 'N/A'}</div>
+          </div>
+          <div class="info-group">
+            <div class="info-label">Tên tiêu chuẩn</div>
+            <div class="info-value">${document.name || 'N/A'}</div>
+          </div>
+          <div class="info-group">
+            <div class="info-label">Phiên bản</div>
+            <div class="info-value">${document.version || 'N/A'}</div>
+          </div>
+        </div>
+        
+        <div class="info-row">
+          <div class="info-group">
+            <div class="info-label">Loại tài liệu</div>
+            <div class="info-value">${document.file_type || 'N/A'}</div>
+          </div>
+          <div class="info-group">
+            <div class="info-label">Kích thước</div>
+            <div class="info-value">${formatFileSize(document.file_size)}</div>
+          </div>
+          <div class="info-group">
+            <div class="info-label">Ngày tải lên</div>
+            <div class="info-value">${uploadDate}</div>
+          </div>
+          <div class="info-group">
+            <div class="info-label">Trạng thái</div>
+            <div class="info-value">${document.status || 'N/A'}</div>
+          </div>
+        </div>
+        
+        <div class="info-row">
+          <div class="info-group" style="flex: 100%">
+            <div class="info-label">Mô tả</div>
+            <div class="info-value">${document.description || 'Không có mô tả'}</div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Tải và hiển thị nội dung tài liệu
+    function loadDocumentContent(document) {
+      const viewerContainer = document.getElementById('viewer-container');
+      
+      if (!document || !document.file_path) {
+        viewerContainer.innerHTML = '<div class="error-message">Không tìm thấy đường dẫn tài liệu</div>';
+        return;
+      }
+      
+      // Tạo URL cho tài liệu
+      const documentUrl = `/api/documents/view/${standardId}`;
+      
+      // Kiểm tra loại tài liệu
+      const fileType = document.file_type?.toLowerCase() || '';
+      
+      if (fileType.includes('pdf')) {
+        // Sử dụng PDF.js để hiển thị tài liệu PDF
+        viewerContainer.innerHTML = `
+          <div class="pdf-viewer">
+            <canvas id="pdf-canvas"></canvas>
+          </div>
+        `;
+        
+        // Hiển thị điều khiển trang
+        document.getElementById('page-controls').style.display = 'flex';
+        
+        // Tải PDF bằng PDF.js
+        loadPdfWithPdfjs(documentUrl);
+      } else {
+        // Sử dụng iframe cho các loại tài liệu khác
+        viewerContainer.innerHTML = `
+          <iframe src="${documentUrl}" class="iframe-viewer" title="${document.name || 'Document preview'}"></iframe>
+        `;
+      }
+    }
+    
+    // Tải PDF bằng PDF.js
+    async function loadPdfWithPdfjs(pdfUrl) {
+      try {
+        pdfDoc = await pdfjsLib.getDocument(pdfUrl).promise;
+        totalPages = pdfDoc.numPages;
+        
+        // Cập nhật tổng số trang
+        document.getElementById('total-pages').textContent = totalPages;
+        
+        // Hiển thị trang đầu tiên
+        renderPage(currentPage);
+        
+        // Thiết lập sự kiện nút
+        document.getElementById('prev-page').addEventListener('click', showPreviousPage);
+        document.getElementById('next-page').addEventListener('click', showNextPage);
+        
+        // Xử lý đầu vào số trang
+        const currentPageInput = document.getElementById('current-page');
+        currentPageInput.max = totalPages;
+        
+        currentPageInput.addEventListener('change', () => {
+          const pageNum = parseInt(currentPageInput.value);
+          
+          if (pageNum >= 1 && pageNum <= totalPages) {
+            currentPage = pageNum;
+            renderPage(currentPage);
+          } else {
+            currentPageInput.value = currentPage;
+          }
+        });
+      } catch (error) {
+        console.error('Error loading PDF:', error);
+        document.getElementById('viewer-container').innerHTML = `
+          <div class="error-message">
+            <h3>Không thể tải tài liệu PDF</h3>
+            <p>Lỗi: ${error.message}</p>
+            <p>Vui lòng <a href="/api/documents/download/${standardId}">tải xuống</a> tài liệu để xem offline.</p>
+          </div>
+        `;
+        document.getElementById('page-controls').style.display = 'none';
+      }
+    }
+    
+    // Hiển thị trang PDF
+    async function renderPage(pageNum) {
+      try {
+        // Lấy trang từ tài liệu
+        const page = await pdfDoc.getPage(pageNum);
+        
+        // Thiết lập tỷ lệ hiển thị
+        const viewport = page.getViewport({ scale: 1.5 });
+        
+        // Chuẩn bị canvas
+        const canvas = document.getElementById('pdf-canvas');
+        const context = canvas.getContext('2d');
+        
+        // Đặt kích thước canvas theo viewport
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        
+        // Hiển thị trang
+        const renderContext = {
+          canvasContext: context,
+          viewport: viewport
+        };
+        
+        await page.render(renderContext).promise;
+        
+        // Cập nhật số trang hiện tại
+        document.getElementById('current-page').value = pageNum;
+        
+        // Cập nhật trạng thái các nút
+        document.getElementById('prev-page').disabled = pageNum <= 1;
+        document.getElementById('next-page').disabled = pageNum >= totalPages;
+      } catch (error) {
+        console.error('Error rendering page:', error);
+        document.getElementById('viewer-container').innerHTML = `
+          <div class="error-message">
+            <h3>Không thể hiển thị trang ${pageNum}</h3>
+            <p>Lỗi: ${error.message}</p>
+          </div>
+        `;
+      }
+    }
+    
+    // Hiển thị trang trước
+    function showPreviousPage() {
+      if (currentPage > 1) {
+        currentPage--;
+        renderPage(currentPage);
+      }
+    }
+    
+    // Hiển thị trang tiếp theo
+    function showNextPage() {
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderPage(currentPage);
+      }
+    }
+    
+    // Tải xuống tài liệu
+    function downloadDocument() {
+      if (!standardId) return;
+      
+      window.location.href = `/api/documents/download/${standardId}`;
+    }
+    
+    // Quay lại trang trước
+    function goBack() {
+      window.history.back();
+    }
+    
+    // Hiển thị thông báo lỗi
+    function showError(message) {
+      document.getElementById('document-info').innerHTML = `
+        <div class="error-message">${message}</div>
+      `;
+      
+      document.getElementById('viewer-container').innerHTML = `
+        <div class="error-message">
+          <h3>Không thể tải tài liệu</h3>
+          <p>Vui lòng kiểm tra lại đường dẫn hoặc liên hệ quản trị viên.</p>
+        </div>
+      `;
+    }
+    
+    // Định dạng kích thước file
+    function formatFileSize(bytes) {
+      if (!bytes || isNaN(bytes)) return 'N/A';
+      
+      const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+      if (bytes === 0) return '0 Byte';
+      
+      const i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
+      return Math.round(bytes / Math.pow(1024, i), 2) + ' ' + sizes[i];
+    }
+    
+    // Khi trang được tải
+    document.addEventListener('DOMContentLoaded', loadDocumentInfo);
+  </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trình xem tài liệu tiêu chuẩn</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #1a3a6d;
+      margin-top: 0;
+    }
+    .controls {
+      display: flex;
+      margin-bottom: 20px;
+      gap: 10px;
+      align-items: center;
+    }
+    label {
+      font-weight: bold;
+      margin-right: 5px;
+    }
+    input {
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      width: 60px;
+    }
+    button {
+      background-color: #1a3a6d;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    button:hover {
+      background-color: #0f2a5d;
+    }
+    .viewer {
+      border: 1px solid #ddd;
+      min-height: 500px;
+      max-height: 800px;
+      overflow: auto;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #f9f9f9;
+    }
+    #pdf-canvas {
+      max-width: 100%;
+      height: auto;
+      background-color: white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .iframe-viewer {
+      width: 100%;
+      height: 800px;
+      border: none;
+    }
+    .error-message {
+      color: #d32f2f;
+      padding: 20px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .nav-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .info {
+      background-color: #e8f4ff;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      border-left: 4px solid #1a3a6d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Trình xem tài liệu tiêu chuẩn</h1>
+    
+    <div class="info">
+      <p>Công cụ này cho phép xem trực tiếp nội dung gốc của tài liệu tiêu chuẩn trong hệ thống.</p>
+      <p>Nhập ID của tiêu chuẩn cần xem và chọn phương thức hiển thị phù hợp.</p>
+    </div>
+    
+    <div class="controls">
+      <div>
+        <label for="doc-id">ID tài liệu:</label>
+        <input type="number" id="doc-id" value="4" min="1">
+      </div>
+      
+      <div>
+        <label for="viewer-type">Phương thức hiển thị:</label>
+        <select id="viewer-type">
+          <option value="iframe">iframe (Trực tiếp)</option>
+          <option value="pdfjs">PDF.js (Xử lý)</option>
+        </select>
+      </div>
+      
+      <button onclick="loadDocument()">Xem tài liệu</button>
+    </div>
+    
+    <div id="viewer-container" class="viewer">
+      <p>Chọn tài liệu để xem...</p>
+    </div>
+    
+    <div class="nav-buttons">
+      <button onclick="window.location.href='/'">Quay lại trang chính</button>
+    </div>
+  </div>
+
+  <script>
+    // Thiết lập đường dẫn của PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    
+    function loadDocument() {
+      const docId = document.getElementById('doc-id').value;
+      const viewerType = document.getElementById('viewer-type').value;
+      const viewerContainer = document.getElementById('viewer-container');
+      
+      // Xóa nội dung cũ
+      viewerContainer.innerHTML = '';
+      
+      if (viewerType === 'iframe') {
+        // Sử dụng iframe để hiển thị tài liệu trực tiếp
+        const iframe = document.createElement('iframe');
+        iframe.className = 'iframe-viewer';
+        iframe.src = `/api/documents/view/${docId}`;
+        iframe.title = `Tài liệu ID ${docId}`;
+        
+        viewerContainer.appendChild(iframe);
+      } else if (viewerType === 'pdfjs') {
+        // Sử dụng PDF.js để hiển thị tài liệu PDF
+        const canvas = document.createElement('canvas');
+        canvas.id = 'pdf-canvas';
+        viewerContainer.appendChild(canvas);
+        
+        // Hiển thị thông báo đang tải
+        const loadingMessage = document.createElement('div');
+        loadingMessage.textContent = 'Đang tải tài liệu...';
+        loadingMessage.style.position = 'absolute';
+        viewerContainer.appendChild(loadingMessage);
+        
+        // Tải và hiển thị PDF
+        try {
+          pdfjsLib.getDocument(`/api/documents/view/${docId}`)
+            .promise.then(function(pdf) {
+              // Xóa thông báo đang tải
+              viewerContainer.removeChild(loadingMessage);
+              
+              // Hiển thị trang đầu tiên
+              pdf.getPage(1).then(function(page) {
+                const viewport = page.getViewport({ scale: 1.5 });
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                
+                const renderContext = {
+                  canvasContext: context,
+                  viewport: viewport
+                };
+                
+                page.render(renderContext);
+              });
+            }).catch(function(error) {
+              // Xử lý lỗi khi tải PDF
+              viewerContainer.innerHTML = `
+                <div class="error-message">
+                  <p>Không thể tải tài liệu PDF. Lỗi: ${error.message}</p>
+                  <p>Vui lòng thử lại hoặc sử dụng phương thức iframe.</p>
+                </div>
+              `;
+            });
+        } catch (error) {
+          viewerContainer.innerHTML = `
+            <div class="error-message">
+              <p>Không thể khởi tạo PDF.js. Lỗi: ${error.message}</p>
+              <p>Vui lòng thử lại hoặc sử dụng phương thức iframe.</p>
+            </div>
+          `;
+        }
+      }
+    }
+    
+    // Tải tài liệu mặc định khi trang được tải
+    document.addEventListener('DOMContentLoaded', loadDocument);
+  </script>
+</body>
+</html>
