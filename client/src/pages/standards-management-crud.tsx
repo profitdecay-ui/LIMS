@@ -49,6 +49,7 @@ import {
   Upload,
   File,
   Beaker,
+  GitCompare,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { MainLayout } from '@/components/layout';
@@ -221,6 +222,9 @@ export function StandardsManagementCRUD() {
           <div className="flex gap-2">
             <Button onClick={() => setLocation('/standards/wizard-new')}>
               <Plus className="mr-2 h-4 w-4" /> Tạo Tiêu Chuẩn
+            </Button>
+            <Button onClick={() => setLocation('/standards/product-comparison')} variant="secondary">
+              <GitCompare className="mr-2 h-4 w-4" /> So Sánh Tiêu Chuẩn
             </Button>
             <Button onClick={() => setLocation('/standards/upload-document')} variant="secondary">
               <Upload className="mr-2 h-4 w-4" /> Tải lên DOCS/PDF
