@@ -94,7 +94,7 @@ export default function ProductStandardsComparisonPage() {
           <div className="flex items-center">
             <Button 
               variant="ghost" 
-              onClick={() => setLocation('/temp-standards')}
+              onClick={() => setLocation('/standards')}
               className="mr-2"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
