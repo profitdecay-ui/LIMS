@@ -19,6 +19,7 @@ import { registerDocumentAnalysisRoutes } from "./routes-document-analysis-regex
 import { registerPythonNlpRoutes } from "./routes-python-nlp";
 import { registerStandardDocumentRoutes } from "./routes-standard-documents";
 import { registerDocumentContentRoutes } from "./routes-document-content";
+import { registerStandardsComparisonRoutes } from "./routes-standards-comparison";
 import bcrypt from "bcrypt";
 import { 
   insertUserSchema, 
@@ -95,6 +96,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Set up document content extraction routes
   registerDocumentContentRoutes(app, storage);
   console.log('Document content routes registered');
+  
+  // Set up standards comparison routes
+  registerStandardsComparisonRoutes(app);
+  console.log('Standards comparison routes registered');
   
   // Chemical bottles functionality now integrated into chemicals page
 
