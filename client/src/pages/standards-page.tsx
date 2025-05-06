@@ -12,6 +12,7 @@ import {
   CardFooter,
 } from '@/components/ui/card';
 import { MainLayout } from '@/components/layout';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { 
   FileText, Plus, Search, ArrowUpDown, FileUp,
   Calendar, CheckCircle2, AlertCircle, Filter, Activity, 

@@ -491,6 +491,297 @@ export function registerStandardsComparisonRoutes(app: Express) {
   });
 
   /**
+   * Generate a comparison report
+   */
+  app.get('/api/standards/comparison-report', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const { standard1Id, standard2Id, format = 'html' } = req.query;
+      
+      if (!standard1Id || !standard2Id) {
+        return res.status(400).json({
+          success: false,
+          message: 'Phải cung cấp ID của hai tiêu chuẩn để so sánh'
+        });
+      }
+      
+      // Lấy thông tin tiêu chuẩn và tài liệu
+      const standard1 = db.prepare(`
+        SELECT s.*, d.content_text, d.file_path, d.file_name
+        FROM standards s
+        LEFT JOIN standard_documents d ON s.code = d.code AND s.version = d.version
+        WHERE s.id = ?
+      `).get(standard1Id);
+      
+      const standard2 = db.prepare(`
+        SELECT s.*, d.content_text, d.file_path, d.file_name
+        FROM standards s
+        LEFT JOIN standard_documents d ON s.code = d.code AND s.version = d.version
+        WHERE s.id = ?
+      `).get(standard2Id);
+      
+      if (!standard1 || !standard2) {
+        return res.status(404).json({
+          success: false,
+          message: 'Không tìm thấy một hoặc cả hai tiêu chuẩn'
+        });
+      }
+      
+      // Trích xuất nội dung nếu chưa có
+      let content1 = standard1.content_text;
+      let content2 = standard2.content_text;
+      
+      if (!content1 && standard1.file_path) {
+        content1 = await extractContent(standard1.file_path);
+      }
+      
+      if (!content2 && standard2.file_path) {
+        content2 = await extractContent(standard2.file_path);
+      }
+      
+      if (!content1 || !content2) {
+        return res.status(404).json({
+          success: false,
+          message: 'Không có nội dung để so sánh'
+        });
+      }
+      
+      // Chuẩn hóa nội dung
+      const normalizedContent1 = normalizeContent(content1).join('\n');
+      const normalizedContent2 = normalizeContent(content2).join('\n');
+      
+      // So sánh nội dung
+      const comparisonResult = compareContents(normalizedContent1, normalizedContent2);
+      
+      // Tạo báo cáo theo định dạng yêu cầu
+      if (format === 'html') {
+        // Tạo báo cáo HTML
+        const htmlReport = `
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Báo cáo so sánh tiêu chuẩn</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              line-height: 1.6;
+              max-width: 1200px;
+              margin: 0 auto;
+              padding: 20px;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 30px;
+              border-bottom: 1px solid #ddd;
+              padding-bottom: 20px;
+            }
+            .comparison-info {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 20px;
+            }
+            .standard-info {
+              flex: 1;
+              padding: 15px;
+              border: 1px solid #eee;
+              border-radius: 5px;
+              margin: 0 10px;
+            }
+            .summary {
+              background-color: #f9f9f9;
+              padding: 15px;
+              margin-bottom: 20px;
+              border-radius: 5px;
+            }
+            .diff-section {
+              margin-bottom: 30px;
+              padding: 15px;
+              border: 1px solid #eee;
+              border-radius: 5px;
+            }
+            .diff-title {
+              font-weight: bold;
+              margin-bottom: 10px;
+              padding-bottom: 5px;
+              border-bottom: 1px solid #eee;
+            }
+            .diff-content {
+              display: flex;
+              flex-direction: column;
+            }
+            .diff-old {
+              background-color: #ffecec;
+              padding: 10px;
+              margin-bottom: 10px;
+              border-left: 3px solid #f88;
+            }
+            .diff-new {
+              background-color: #eaffea;
+              padding: 10px;
+              border-left: 3px solid #8f8;
+            }
+            .stats {
+              display: flex;
+              justify-content: space-around;
+              text-align: center;
+              margin: 20px 0;
+            }
+            .stat-item {
+              flex: 1;
+              padding: 10px;
+              border-right: 1px solid #eee;
+            }
+            .stat-item:last-child {
+              border-right: none;
+            }
+            .stat-value {
+              font-size: 24px;
+              font-weight: bold;
+              display: block;
+            }
+            .stat-label {
+              color: #666;
+              font-size: 14px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Báo cáo so sánh tiêu chuẩn</h1>
+            <p>Ngày tạo: ${new Date().toLocaleDateString('vi-VN')}</p>
+          </div>
+          
+          <div class="comparison-info">
+            <div class="standard-info">
+              <h3>${standard1.name || standard1.code}</h3>
+              <p>Mã: ${standard1.code}</p>
+              <p>Phiên bản: ${standard1.version}</p>
+              <p>Ngày tạo: ${formatDate(standard1.createdAt)}</p>
+              <p>Tệp: ${standard1.file_name || 'N/A'}</p>
+            </div>
+            
+            <div class="standard-info">
+              <h3>${standard2.name || standard2.code}</h3>
+              <p>Mã: ${standard2.code}</p>
+              <p>Phiên bản: ${standard2.version}</p>
+              <p>Ngày tạo: ${formatDate(standard2.createdAt)}</p>
+              <p>Tệp: ${standard2.file_name || 'N/A'}</p>
+            </div>
+          </div>
+          
+          <div class="summary">
+            <h2>Tóm tắt thay đổi</h2>
+            
+            <div class="stats">
+              <div class="stat-item">
+                <span class="stat-value">${comparisonResult.changes.added + comparisonResult.changes.removed}</span>
+                <span class="stat-label">Tổng số thay đổi</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value" style="color: green;">+${comparisonResult.changes.added}</span>
+                <span class="stat-label">Nội dung thêm mới</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value" style="color: red;">-${comparisonResult.changes.removed}</span>
+                <span class="stat-label">Nội dung bị xóa</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">${comparisonResult.changes.sections.added + comparisonResult.changes.sections.removed}</span>
+                <span class="stat-label">Phần thay đổi</span>
+              </div>
+            </div>
+          </div>
+          
+          <h2>Chi tiết thay đổi</h2>
+          
+          <div class="diff-details">
+            ${comparisonResult.structure1.map((section, index) => {
+              const section2 = comparisonResult.structure2[index];
+              if (!section2) return `
+                <div class="diff-section">
+                  <div class="diff-title">${section.number}. ${section.title}</div>
+                  <div class="diff-content">
+                    <div class="diff-old">${section.content}</div>
+                    <div class="diff-new">Đã xóa trong phiên bản mới</div>
+                  </div>
+                </div>
+              `;
+              
+              if (section.number !== section2.number || section.title !== section2.title) {
+                return `
+                  <div class="diff-section">
+                    <div class="diff-title">Thay đổi: ${section.number}. ${section.title} -> ${section2.number}. ${section2.title}</div>
+                    <div class="diff-content">
+                      <div class="diff-old">${section.content}</div>
+                      <div class="diff-new">${section2.content}</div>
+                    </div>
+                  </div>
+                `;
+              }
+              
+              if (section.content !== section2.content) {
+                return `
+                  <div class="diff-section">
+                    <div class="diff-title">${section.number}. ${section.title}</div>
+                    <div class="diff-content">
+                      <div class="diff-old">${section.content}</div>
+                      <div class="diff-new">${section2.content}</div>
+                    </div>
+                  </div>
+                `;
+              }
+              
+              return '';
+            }).join('')}
+            
+            ${comparisonResult.structure2.slice(comparisonResult.structure1.length).map(section => `
+              <div class="diff-section">
+                <div class="diff-title">${section.number}. ${section.title}</div>
+                <div class="diff-content">
+                  <div class="diff-old">Phần mới thêm</div>
+                  <div class="diff-new">${section.content}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="footer" style="margin-top: 50px; text-align: center; color: #666; font-size: 14px;">
+            <p>Báo cáo này được tạo tự động bởi hệ thống LIMS</p>
+          </div>
+        </body>
+        </html>
+        `;
+        
+        res.setHeader('Content-Type', 'text/html');
+        res.setHeader('Content-Disposition', `attachment; filename="comparison-report-${standard1.version}-${standard2.version}.html"`);
+        return res.send(htmlReport);
+      }
+      
+      // Mặc định trả về định dạng JSON
+      res.json({
+        success: true,
+        standard1,
+        standard2,
+        comparison: comparisonResult,
+        summary: {
+          totalChanges: comparisonResult.changes.added + comparisonResult.changes.removed,
+          addedContent: comparisonResult.changes.added,
+          removedContent: comparisonResult.changes.removed,
+          sectionsAdded: comparisonResult.changes.sections.added,
+          sectionsRemoved: comparisonResult.changes.sections.removed
+        }
+      });
+    } catch (error: any) {
+      console.error('Error generating comparison report:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Lỗi khi tạo báo cáo so sánh'
+      });
+    }
+  });
+
+  /**
    * Compare two specific standards
    */
   app.get('/api/standards/compare', isAuthenticated, async (req: Request, res: Response) => {

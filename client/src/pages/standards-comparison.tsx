@@ -14,7 +14,7 @@ import {
 import { MainLayout } from '@/components/layout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { 
-  Loader2, ArrowLeft, FileText, ArrowUpDown, 
+  Loader2, ArrowLeft, FileText, ArrowUpDown, ArrowRight,
   Check, Upload, Download, GitCompare,
   FileUp, CheckCircle2, AlertCircle, File
 } from 'lucide-react';

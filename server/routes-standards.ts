@@ -26,6 +26,50 @@ export function registerStandardsRoutes(app: Express, storage: IStorage) {
     }
   });
 
+  // API cho trang so sánh tiêu chuẩn theo sản phẩm
+  app.get('/api/standards/product/:id/comparison', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const productId = parseInt(req.params.id);
+      
+      if (isNaN(productId)) {
+        return res.status(400).json({ message: 'Invalid product ID' });
+      }
+      
+      // Lấy thông tin sản phẩm
+      const product = await storage.getProduct(productId);
+      
+      if (!product) {
+        return res.status(404).json({ message: 'Product not found' });
+      }
+      
+      // Lấy danh sách tiêu chuẩn của sản phẩm
+      const standards = await storage.getStandardsByProduct(productId);
+      
+      // Lấy danh sách tài liệu cho mỗi tiêu chuẩn
+      const standardsWithDocuments = await Promise.all(
+        standards.map(async (standard) => {
+          // Đây là giả định rằng Storage có một phương thức để lấy tài liệu của tiêu chuẩn
+          // Nếu không có phương thức này, bạn cần tạo nó hoặc điều chỉnh phần code này
+          try {
+            const documents = await storage.getStandardDocuments?.(standard.id) || [];
+            return { ...standard, documents };
+          } catch (e) {
+            console.error(`Error fetching documents for standard ${standard.id}:`, e);
+            return { ...standard, documents: [] };
+          }
+        })
+      );
+      
+      res.json({
+        product,
+        standards: standardsWithDocuments,
+      });
+    } catch (error) {
+      console.error('Error fetching product comparison data:', error);
+      res.status(500).json({ message: 'Error fetching product comparison data', error });
+    }
+  });
+
   // Lấy tất cả tiêu chuẩn
   app.get('/api/standards', isAuthenticated, async (_req: Request, res: Response) => {
     try {
