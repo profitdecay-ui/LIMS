@@ -1183,6 +1183,43 @@ export function registerStandardDocumentRoutes(app: Express) {
    * Compare two versions of a standard document
    * This is a placeholder for future implementation
    */
+  /**
+   * Helper function to calculate diff statistics
+   */
+  function calculateDiffStats(diff: DiffPart[]): DiffStats {
+    let added = 0;
+    let removed = 0;
+    let unchanged = 0;
+    
+    for (const part of diff) {
+      const length = part.value.length;
+      if (part.added) {
+        added += length;
+      } else if (part.removed) {
+        removed += length;
+      } else {
+        unchanged += length;
+      }
+    }
+    
+    const total = added + removed + unchanged;
+    
+    // Calculate percentages with one decimal place
+    const addedPercentage = total > 0 ? Math.round((added / total) * 1000) / 10 : 0;
+    const removedPercentage = total > 0 ? Math.round((removed / total) * 1000) / 10 : 0;
+    const unchangedPercentage = total > 0 ? Math.round((unchanged / total) * 1000) / 10 : 0;
+    
+    return {
+      added,
+      removed,
+      unchanged,
+      total,
+      addedPercentage,
+      removedPercentage,
+      unchangedPercentage
+    };
+  }
+
   app.post('/api/standards/documents/compare', isAuthenticated, async (req: Request, res: Response) => {
     try {
       const { document1Id, document2Id } = req.body;

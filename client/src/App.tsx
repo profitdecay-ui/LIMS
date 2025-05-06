@@ -33,6 +33,7 @@ import StandardsCKEditor from "@/pages/standards-ckeditor";
 import StandardsSimpleEditor from "@/pages/standards-simple-editor";
 import StandardsDocumentViewer from "@/pages/standards-document-viewer";
 import StandardsDocumentUpload from "@/pages/standards-document-upload";
+import StandardsDocumentComparison from "@/pages/standards-document-comparison";
 import InventoryPage from "@/pages/inventory-page";
 import ChemicalsPage from "@/pages/inventory/chemicals-page-simple";
 import ReferenceStandardsPage from "@/pages/inventory/reference-standards-page";
@@ -76,6 +77,7 @@ function Router() {
       <ProtectedRoute path="/standards/simple-editor" component={StandardsSimpleEditor} />
       <ProtectedRoute path="/standards/documents" component={StandardsDocumentViewer} />
       <ProtectedRoute path="/standards/upload-document" component={StandardsDocumentUpload} />
+      <ProtectedRoute path="/standards/document-comparison" component={StandardsDocumentComparison} />
       <ProtectedRoute path="/standards/advanced" component={StandardsDocumentViewer} />
       <ProtectedRoute path="/standards-document-viewer" component={StandardsDocumentViewer} />
       <ProtectedRoute path="/standards/:id" component={StandardsManagement} />
