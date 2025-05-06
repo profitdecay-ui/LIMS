@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/card';
 import { MainLayout } from '@/components/layout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, ArrowLeft, FileText, ArrowUpDown, Check, ChevronRight, History, Upload, Download } from 'lucide-react';
+import { Loader2, ArrowLeft, FileText, ArrowUpDown, Check, ChevronRight, History, Upload, Download, GitCompare } from 'lucide-react';
 import { useLocation, useSearch } from 'wouter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -333,8 +333,8 @@ export default function StandardsDocumentComparisonPage() {
                         </SelectTrigger>
                         <SelectContent>
                           {standardDocuments
-                            .filter(doc => doc.id.toString() !== selectedDoc2)
-                            .map((doc) => (
+                            .filter(doc => doc.id?.toString() !== selectedDoc2)
+                            .map((doc: any) => (
                               <SelectItem key={doc.id} value={doc.id.toString()}>
                                 {doc.version} - {doc.file_name} ({formatDate(doc.uploaded_at)})
                               </SelectItem>
@@ -356,8 +356,8 @@ export default function StandardsDocumentComparisonPage() {
                         </SelectTrigger>
                         <SelectContent>
                           {standardDocuments
-                            .filter(doc => doc.id.toString() !== selectedDoc1)
-                            .map((doc) => (
+                            .filter(doc => doc.id?.toString() !== selectedDoc1)
+                            .map((doc: any) => (
                               <SelectItem key={doc.id} value={doc.id.toString()}>
                                 {doc.version} - {doc.file_name} ({formatDate(doc.uploaded_at)})
                               </SelectItem>
