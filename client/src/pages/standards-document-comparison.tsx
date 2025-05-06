@@ -13,12 +13,14 @@ import {
 } from '@/components/ui/card';
 import { MainLayout } from '@/components/layout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, ArrowLeft, FileText, ArrowUpDown, Check, ChevronRight, History } from 'lucide-react';
+import { Loader2, ArrowLeft, FileText, ArrowUpDown, Check, ChevronRight, History, Upload, Download } from 'lucide-react';
 import { useLocation, useSearch } from 'wouter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 interface DocumentInfo {
   id: number;
@@ -69,8 +71,32 @@ export default function StandardsDocumentComparisonPage() {
   const params = new URLSearchParams(search);
   const doc1Id = params.get('doc1');
   const doc2Id = params.get('doc2');
+  const isAuto = params.get('auto') === 'true';
+  const standardId = params.get('standardId');
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<string>('word');
+  const [selectedDoc1, setSelectedDoc1] = useState<string>(doc1Id || '');
+  const [selectedDoc2, setSelectedDoc2] = useState<string>(doc2Id || '');
+  const [standardCode, setStandardCode] = useState<string>('');
+  
+  // Fetch all standard documents for the selection interface
+  const { data: standardDocuments, isLoading: loadingDocuments } = useQuery({
+    queryKey: ['standard-documents', standardId],
+    queryFn: async () => {
+      const url = standardId 
+        ? `/api/standards/${standardId}/documents` 
+        : '/api/standards/documents';
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Failed to load documents');
+      }
+      const data = await response.json();
+      if (standardId && data.standard) {
+        setStandardCode(data.standard.code);
+      }
+      return data.documents || [];
+    },
+  });
   
   const { data: comparison, isLoading, error } = useQuery<DocumentComparison>({
     queryKey: ['comparison', doc1Id, doc2Id],
@@ -279,17 +305,93 @@ export default function StandardsDocumentComparisonPage() {
           </Alert>
         ) : !comparison ? (
           <Card>
-            <CardContent className="py-10">
-              <div className="text-center">
-                <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-medium mb-2">Không thể so sánh tài liệu</h3>
-                <p className="text-muted-foreground mb-6">
-                  Vui lòng chọn hai tài liệu hợp lệ để so sánh.
-                </p>
-                <Button onClick={() => setLocation('/standards')}>
-                  Quay lại trang tiêu chuẩn
-                </Button>
-              </div>
+            <CardHeader>
+              <CardTitle>{standardCode ? `So sánh phiên bản tiêu chuẩn: ${standardCode}` : 'So sánh phiên bản tài liệu'}</CardTitle>
+              <CardDescription>
+                Chọn hai phiên bản tài liệu để xem sự khác biệt
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loadingDocuments ? (
+                <div className="flex justify-center items-center py-10">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  <span className="ml-2">Đang tải danh sách tài liệu...</span>
+                </div>
+              ) : standardDocuments && standardDocuments.length >= 2 ? (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="doc1">Tài liệu cũ</Label>
+                      <Select 
+                        value={selectedDoc1} 
+                        onValueChange={(value) => {
+                          setSelectedDoc1(value);
+                        }}
+                      >
+                        <SelectTrigger id="doc1">
+                          <SelectValue placeholder="Chọn tài liệu cũ" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {standardDocuments
+                            .filter(doc => doc.id.toString() !== selectedDoc2)
+                            .map((doc) => (
+                              <SelectItem key={doc.id} value={doc.id.toString()}>
+                                {doc.version} - {doc.file_name} ({formatDate(doc.uploaded_at)})
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="doc2">Tài liệu mới</Label>
+                      <Select 
+                        value={selectedDoc2} 
+                        onValueChange={(value) => {
+                          setSelectedDoc2(value);
+                        }}
+                      >
+                        <SelectTrigger id="doc2">
+                          <SelectValue placeholder="Chọn tài liệu mới" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {standardDocuments
+                            .filter(doc => doc.id.toString() !== selectedDoc1)
+                            .map((doc) => (
+                              <SelectItem key={doc.id} value={doc.id.toString()}>
+                                {doc.version} - {doc.file_name} ({formatDate(doc.uploaded_at)})
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-center mt-6">
+                    <Button 
+                      disabled={!selectedDoc1 || !selectedDoc2} 
+                      onClick={() => {
+                        setLocation(`/standards/document-comparison?doc1=${selectedDoc1}&doc2=${selectedDoc2}${standardId ? `&standardId=${standardId}` : ''}`);
+                      }}
+                    >
+                      <GitCompare className="mr-2 h-4 w-4" />
+                      So sánh tài liệu
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-10">
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <h3 className="text-lg font-medium mb-2">Không đủ tài liệu để so sánh</h3>
+                  <p className="text-muted-foreground mb-6">
+                    Cần ít nhất 2 tài liệu để thực hiện so sánh. Vui lòng tải lên thêm tài liệu.
+                  </p>
+                  <Button onClick={() => setLocation(`/standards/upload-document${standardId ? `?standardId=${standardId}` : ''}`)}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Tải lên tài liệu
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         ) : (

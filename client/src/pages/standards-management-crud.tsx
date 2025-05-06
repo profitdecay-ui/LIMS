@@ -223,14 +223,11 @@ export function StandardsManagementCRUD() {
             <Button onClick={() => setLocation('/standards/wizard-new')}>
               <Plus className="mr-2 h-4 w-4" /> Tạo Tiêu Chuẩn
             </Button>
-            <Button onClick={() => setLocation('/standards/product-comparison')} variant="secondary">
-              <GitCompare className="mr-2 h-4 w-4" /> So Sánh Tiêu Chuẩn
-            </Button>
-            <Button onClick={() => setLocation('/standards/upload-document')} variant="secondary">
+            <Button onClick={() => setLocation('/standards/upload-document')} variant="default">
               <Upload className="mr-2 h-4 w-4" /> Tải lên DOCS/PDF
             </Button>
-            <Button onClick={() => setLocation('/standards/simple-editor')} variant="outline">
-              <FileText className="mr-2 h-4 w-4" /> Trình soạn thảo Word
+            <Button onClick={() => setLocation('/standards/document-comparison')} variant="secondary">
+              <GitCompare className="mr-2 h-4 w-4" /> So Sánh Phiên Bản
             </Button>
             <Button variant="outline" onClick={() => refetch()}>
               <RefreshCcw className="mr-2 h-4 w-4" /> Làm Mới
