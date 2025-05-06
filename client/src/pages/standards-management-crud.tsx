@@ -48,8 +48,8 @@ import {
   ArrowLeft,
   Upload,
   File,
-  Beaker,
   GitCompare,
+  Beaker,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { MainLayout } from '@/components/layout';
