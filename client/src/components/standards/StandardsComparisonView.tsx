@@ -20,6 +20,7 @@ interface Standard {
   version: string;
   status: string;
   createdAt: string;
+  productId: number;
 }
 
 interface StandardsComparisonViewProps {
@@ -51,9 +52,9 @@ export default function StandardsComparisonView({ standards, productName }: Stan
           <Button 
             variant="outline"
             size="sm"
-            onClick={() => setLocation('/standards/upload-document')}
+            onClick={() => setLocation(`/standards/unified-comparison?productId=${sortedStandards[0].productId}`)}
           >
-            Tải lên phiên bản mới
+            So sánh & tải phiên bản mới
           </Button>
         </div>
         <CardDescription>
@@ -103,15 +104,13 @@ export default function StandardsComparisonView({ standards, productName }: Stan
                     <Button variant="ghost" size="sm" onClick={() => setLocation(`/standards/${standard.id}`)}>
                       <Eye className="h-4 w-4 mr-1" /> Xem
                     </Button>
-                    {index > 0 && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => setLocation(`/standards/document-comparison?doc1=${standard.id}&doc2=${sortedStandards[0].id}`)}
-                      >
-                        <GitCompare className="h-4 w-4 mr-1" /> So sánh
-                      </Button>
-                    )}
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => setLocation(`/standards/unified-comparison?productId=${sortedStandards[0].productId}`)}
+                    >
+                      <GitCompare className="h-4 w-4 mr-1" /> So sánh
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -147,7 +146,7 @@ export default function StandardsComparisonView({ standards, productName }: Stan
                   So sánh phiên bản {sortedStandards[0].version} với phiên bản {sortedStandards[1].version}
                 </p>
                 <Button 
-                  onClick={() => setLocation(`/standards/document-comparison?doc1=${sortedStandards[1].id}&doc2=${sortedStandards[0].id}`)}
+                  onClick={() => setLocation(`/standards/unified-comparison?productId=${sortedStandards[0].productId}`)}
                   className="inline-flex items-center"
                 >
                   <GitCompare className="mr-2 h-4 w-4" />

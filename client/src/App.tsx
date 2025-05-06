@@ -33,7 +33,7 @@ import StandardsCKEditor from "@/pages/standards-ckeditor";
 import StandardsSimpleEditor from "@/pages/standards-simple-editor";
 import StandardsDocumentViewer from "@/pages/standards-document-viewer";
 import StandardsDocumentUpload from "@/pages/standards-document-upload";
-import StandardsDocumentComparison from "@/pages/standards-document-comparison";
+// Import removed for the unified standards comparison page
 import InventoryPage from "@/pages/inventory-page";
 import ChemicalsPage from "@/pages/inventory/chemicals-page-simple";
 import ReferenceStandardsPage from "@/pages/inventory/reference-standards-page";
@@ -52,10 +52,9 @@ import StabilityStudiesPage from "@/pages/stability-studies-page";
 import StabilityTimepointsPage from "@/pages/stability-timepoints-page";
 import ManageInventoryUsersPage from "@/pages/manage-inventory-users";
 import StandardEditorDemo from "@/pages/standard-editor-demo";
-import EnhancedStandardsComparisonPage from "@/pages/enhanced-standards-comparison";
 import EnhancedTestWorkflowPage from "@/pages/enhanced-test-workflow";
 import StandardsEnhancedManagementPage from "@/pages/standards-enhanced-management";
-import ProductStandardsComparisonPage from "@/pages/product-standards-comparison";
+import UnifiedStandardsComparisonPage from "@/pages/unified-standards-comparison";
 
 function Router() {
   return (
@@ -77,7 +76,7 @@ function Router() {
       <ProtectedRoute path="/standards/simple-editor" component={StandardsSimpleEditor} />
       <ProtectedRoute path="/standards/documents" component={StandardsDocumentViewer} />
       <ProtectedRoute path="/standards/upload-document" component={StandardsDocumentUpload} />
-      <ProtectedRoute path="/standards/document-comparison" component={StandardsDocumentComparison} />
+      <ProtectedRoute path="/standards/document-comparison" component={UnifiedStandardsComparisonPage} />
       <ProtectedRoute path="/standards/advanced" component={StandardsDocumentViewer} />
       <ProtectedRoute path="/standards-document-viewer" component={StandardsDocumentViewer} />
       <ProtectedRoute path="/standards/:id" component={StandardsManagement} />
@@ -100,9 +99,8 @@ function Router() {
       <ProtectedRoute path="/settings" component={SettingsPage} />
       <ProtectedRoute path="/profile" component={ProfilePage} />
       <ProtectedRoute path="/standard-editor-demo" component={StandardEditorDemo} />
-      <ProtectedRoute path="/standards/enhanced-comparison" component={EnhancedStandardsComparisonPage} />
       <ProtectedRoute path="/standards/enhanced-management" component={StandardsEnhancedManagementPage} />
-      <ProtectedRoute path="/standards/product-comparison" component={ProductStandardsComparisonPage} />
+      <ProtectedRoute path="/standards/unified-comparison" component={UnifiedStandardsComparisonPage} />
       <ProtectedRoute path="/test-workflow/enhanced" component={EnhancedTestWorkflowPage} />
       <Route>{() => <NotFound />}</Route>
     </Switch>
