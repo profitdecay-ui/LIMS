@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Tiêu Chuẩn - So Sánh Phiên Bản</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #0d47a1;
+            --success: #0f9d58;
+            --danger: #d93025;
+            --warning: #f4b400;
+            --light-gray: #f1f3f4;
+            --border: #dadce0;
+            --text: #202124;
+            --text-secondary: #5f6368;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: var(--text);
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 15px 0;
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .user-menu span {
+            color: var(--text-secondary);
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        
+        .btn-outline:hover {
+            background-color: var(--light-gray);
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 15px;
+            color: var(--text);
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 6px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary);
+            background-color: rgba(26, 115, 232, 0.04);
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+        
+        .upload-text {
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+        
+        .file-types {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .standard-info {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .standard-details {
+            flex: 1;
+        }
+        
+        .standard-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .standard-meta {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .standard-versions {
+            flex: 2;
+        }
+        
+        .version-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .version-list {
+            list-style: none;
+        }
+        
+        .version-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .version-item:last-child {
+            border-bottom: none;
+        }
+        
+        .version-number {
+            font-weight: 500;
+        }
+        
+        .version-date {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        .version-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .comparison-container {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .comparison-panel {
+            flex: 1;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 15px;
+            height: 500px;
+            overflow-y: auto;
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .panel-title {
+            font-weight: 500;
+        }
+        
+        .select-version {
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        
+        .comparison-content {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .diff-added {
+            background-color: rgba(15, 157, 88, 0.2);
+            padding: 2px 0;
+        }
+        
+        .diff-removed {
+            background-color: rgba(217, 48, 37, 0.2);
+            padding: 2px 0;
+            text-decoration: line-through;
+        }
+        
+        .comparison-summary {
+            margin-top: 20px;
+        }
+        
+        .summary-title {
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        
+        .changes-list {
+            list-style: none;
+        }
+        
+        .change-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .change-addition {
+            background-color: rgba(15, 157, 88, 0.1);
+            border-left: 3px solid var(--success);
+        }
+        
+        .change-removal {
+            background-color: rgba(217, 48, 37, 0.1);
+            border-left: 3px solid var(--danger);
+        }
+        
+        .change-modification {
+            background-color: rgba(244, 180, 0, 0.1);
+            border-left: 3px solid var(--warning);
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .tab.active {
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+            font-weight: 500;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @media (max-width: 768px) {
+            .standard-info,
+            .comparison-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-content">
+            <div class="logo">Hệ Thống Quản Lý Tiêu Chuẩn</div>
+            <div class="user-menu">
+                <span>Xin chào, Admin</span>
+                <button class="btn btn-outline">Đăng xuất</button>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="card">
+            <h2 class="card-title">Quản lý tiêu chuẩn Panadol</h2>
+            
+            <div class="standard-info">
+                <div class="standard-details">
+                    <h3 class="standard-title">Tiêu chuẩn: Panadol</h3>
+                    <div class="standard-meta">
+                        <div>Mã: STD-2023-0045</div>
+                        <div>Ngày tạo: 20/01/2023</div>
+                        <div>Cập nhật gần nhất: 06/05/2025</div>
+                        <div>Trạng thái: Đang hoạt động</div>
+                    </div>
+                </div>
+                
+                <div class="standard-versions">
+                    <div class="version-header">
+                        <h3>Phiên bản tài liệu</h3>
+                        <button class="btn btn-primary" id="upload-new-version">Tải lên phiên bản mới</button>
+                    </div>
+                    
+                    <ul class="version-list">
+                        <li class="version-item">
+                            <div>
+                                <span class="version-number">Phiên bản 2.0</span>
+                                <span class="version-date">06/05/2025</span>
+                            </div>
+                            <div class="version-actions">
+                                <button class="btn btn-outline">Xem</button>
+                                <button class="btn btn-outline">Tải xuống</button>
+                                <button class="btn btn-outline">So sánh</button>
+                            </div>
+                        </li>
+                        <li class="version-item">
+                            <div>
+                                <span class="version-number">Phiên bản 1.0</span>
+                                <span class="version-date">20/01/2023</span>
+                            </div>
+                            <div class="version-actions">
+                                <button class="btn btn-outline">Xem</button>
+                                <button class="btn btn-outline">Tải xuống</button>
+                                <button class="btn btn-outline">So sánh</button>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="tabs">
+                <div class="tab active" data-tab="upload">Tải lên phiên bản mới</div>
+                <div class="tab" data-tab="compare">So sánh phiên bản</div>
+            </div>
+            
+            <div class="tab-content active" id="upload-tab">
+                <div class="upload-area" id="dropzone">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">Kéo và thả tệp vào đây hoặc nhấp để chọn tệp</div>
+                    <input type="file" id="file-input" style="display: none;">
+                    <div class="file-types">Chấp nhận các loại tệp: PDF, DOCX, DOC</div>
+                </div>
+                
+                <div id="upload-preview" style="display: none;">
+                    <div class="card">
+                        <h3 class="card-title">Xác nhận tải lên</h3>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                            <div style="font-size: 24px;">📄</div>
+                            <div>
+                                <div id="file-name" style="font-weight: 500;">Panadol_Standard_v2.pdf</div>
+                                <div id="file-size" style="color: var(--text-secondary); font-size: 14px;">2.4 MB</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label for="version-number" style="display: block; margin-bottom: 5px;">Số phiên bản</label>
+                            <input type="text" id="version-number" placeholder="Ví dụ: 2.1" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;">
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label for="version-notes" style="display: block; margin-bottom: 5px;">Ghi chú cập nhật</label>
+                            <textarea id="version-notes" placeholder="Mô tả những thay đổi trong phiên bản này" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; min-height: 100px;"></textarea>
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                            <button class="btn btn-outline" id="cancel-upload">Hủy</button>
+                            <button class="btn btn-primary" id="confirm-upload">Xác nhận tải lên</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="compare-tab">
+                <div style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center;">
+                    <div>
+                        <label for="base-version" style="display: block; margin-bottom: 5px;">Phiên bản cũ</label>
+                        <select id="base-version" class="select-version">
+                            <option value="1.0">Phiên bản 1.0 (20/01/2023)</option>
+                        </select>
+                    </div>
+                    <div style="margin-top: 20px; font-size: 20px;">→</div>
+                    <div>
+                        <label for="compare-version" style="display: block; margin-bottom: 5px;">Phiên bản mới</label>
+                        <select id="compare-version" class="select-version">
+                            <option value="2.0">Phiên bản 2.0 (06/05/2025)</option>
+                        </select>
+                    </div>
+                    <div style="margin-left: auto;">
+                        <button class="btn btn-primary" id="apply-comparison">So sánh</button>
+                    </div>
+                </div>
+                
+                <div class="comparison-container">
+                    <div class="comparison-panel">
+                        <div class="panel-header">
+                            <div class="panel-title">Phiên bản 1.0</div>
+                            <div class="panel-meta">20/01/2023</div>
+                        </div>
+                        <div class="comparison-content">
+                            <p>1. <strong>Phạm vi áp dụng</strong></p>
+                            <p>Tiêu chuẩn này áp dụng cho sản phẩm Panadol dạng viên nén.</p>
+                            
+                            <p>2. <strong>Thành phần</strong></p>
+                            <p>- Thành phần hoạt chất: Paracetamol 500mg</p>
+                            <p>- Tá dược: Tinh bột ngô, Povidone, Stearic acid, Magnesium stearate, Microcrystalline cellulose.</p>
+                            
+                            <p>3. <strong>Quy cách đóng gói</strong></p>
+                            <p>- Hộp 10 vỉ x 10 viên</p>
+                            <p>- Hộp 2 vỉ x 10 viên</p>
+                            
+                            <p>4. <strong>Yêu cầu kỹ thuật</strong></p>
+                            <p>4.1 Đặc tính vật lý</p>
+                            <p>- Ngoại quan: Viên nén màu trắng, tròn, một mặt có dấu khắc P, mặt kia có vạch ngăn.</p>
+                            <p>- Kích thước: Đường kính 12.5 mm ± 0.2 mm</p>
+                            <p>- Độ dày: 4.0 mm ± 0.2 mm</p>
+                            <p>- Khối lượng trung bình: 650 mg ± 5%</p>
+                            
+                            <p>4.2 Hàm lượng hoạt chất</p>
+                            <p>- Paracetamol: 500 mg ± 5%</p>
+                            
+                            <p>5. <strong>Điều kiện bảo quản</strong></p>
+                            <p>- Bảo quản ở nhiệt độ dưới 30°C</p>
+                            <p>- Tránh ánh sáng trực tiếp</p>
+                            <p>- Để xa tầm tay trẻ em</p>
+                            
+                            <p>6. <strong>Hạn sử dụng</strong></p>
+                            <p>- 36 tháng kể từ ngày sản xuất</p>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-panel">
+                        <div class="panel-header">
+                            <div class="panel-title">Phiên bản 2.0</div>
+                            <div class="panel-meta">06/05/2025</div>
+                        </div>
+                        <div class="comparison-content">
+                            <p>1. <strong>Phạm vi áp dụng</strong></p>
+                            <p>Tiêu chuẩn này áp dụng cho sản phẩm Panadol dạng viên nén.</p>
+                            
+                            <p>2. <strong>Thành phần</strong></p>
+                            <p>- Thành phần hoạt chất: Paracetamol 500mg</p>
+                            <p>- Tá dược: Tinh bột ngô, Povidone, <span class="diff-removed">Stearic acid</span>, <span class="diff-added">Sodium starch glycolate</span>, Magnesium stearate, Microcrystalline cellulose.</p>
+                            
+                            <p>3. <strong>Quy cách đóng gói</strong></p>
+                            <p>- Hộp 10 vỉ x 10 viên</p>
+                            <p>- Hộp 2 vỉ x 10 viên</p>
+                            <p><span class="diff-added">- Hộp 5 vỉ x 10 viên</span></p>
+                            
+                            <p>4. <strong>Yêu cầu kỹ thuật</strong></p>
+                            <p>4.1 Đặc tính vật lý</p>
+                            <p>- Ngoại quan: Viên nén màu trắng, tròn, một mặt có dấu khắc P, mặt kia có vạch ngăn.</p>
+                            <p>- Kích thước: Đường kính <span class="diff-removed">12.5 mm ± 0.2 mm</span> <span class="diff-added">12.0 mm ± 0.2 mm</span></p>
+                            <p>- Độ dày: 4.0 mm ± 0.2 mm</p>
+                            <p>- Khối lượng trung bình: 650 mg ± 5%</p>
+                            <p><span class="diff-added">- Độ cứng: Không dưới 4.0 kp</span></p>
+                            
+                            <p>4.2 Hàm lượng hoạt chất</p>
+                            <p>- Paracetamol: 500 mg ± 5%</p>
+                            
+                            <p><span class="diff-added">4.3 Độ hòa tan</span></p>
+                            <p><span class="diff-added">- Không dưới 80% lượng hoạt chất được hòa tan sau 30 phút</span></p>
+                            
+                            <p>5. <strong>Điều kiện bảo quản</strong></p>
+                            <p>- Bảo quản ở nhiệt độ dưới 30°C</p>
+                            <p>- Tránh ánh sáng trực tiếp</p>
+                            <p>- Để xa tầm tay trẻ em</p>
+                            
+                            <p>6. <strong>Hạn sử dụng</strong></p>
+                            <p>- <span class="diff-removed">36 tháng</span> <span class="diff-added">48 tháng</span> kể từ ngày sản xuất</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="comparison-summary card">
+                    <h3 class="summary-title">Tóm tắt thay đổi</h3>
+                    <ul class="changes-list">
+                        <li class="change-item change-modification">
+                            <strong>Mục 2. Thành phần:</strong> Thay thế "Stearic acid" bằng "Sodium starch glycolate"
+                        </li>
+                        <li class="change-item change-addition">
+                            <strong>Mục 3. Quy cách đóng gói:</strong> Thêm mới "Hộp 5 vỉ x 10 viên"
+                        </li>
+                        <li class="change-item change-modification">
+                            <strong>Mục 4.1 Đặc tính vật lý:</strong> Thay đổi kích thước đường kính từ "12.5 mm ± 0.2 mm" thành "12.0 mm ± 0.2 mm"
+                        </li>
+                        <li class="change-item change-addition">
+                            <strong>Mục 4.1 Đặc tính vật lý:</strong> Thêm mới yêu cầu "Độ cứng: Không dưới 4.0 kp"
+                        </li>
+                        <li class="change-item change-addition">
+                            <strong>Mục 4.3 Độ hòa tan:</strong> Thêm mới mục và yêu cầu "Không dưới 80% lượng hoạt chất được hòa tan sau 30 phút"
+                        </li>
+                        <li class="change-item change-modification">
+                            <strong>Mục 6. Hạn sử dụng:</strong> Thay đổi từ "36 tháng" thành "48 tháng" kể từ ngày sản xuất
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Chuyển đổi tab
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Deactivate all tabs
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Activate selected tab
+                this.classList.add('active');
+                document.getElementById(this.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+        
+        // Xử lý tải lên tệp
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('file-input');
+        const uploadPreview = document.getElementById('upload-preview');
+        
+        dropzone.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                dropzone.style.display = 'none';
+                uploadPreview.style.display = 'block';
+                
+                // Update file info
+                document.getElementById('file-name').textContent = fileInput.files[0].name;
+                document.getElementById('file-size').textContent = (fileInput.files[0].size / (1024 * 1024)).toFixed(2) + ' MB';
+            }
+        });
+        
+        // Cancel upload
+        document.getElementById('cancel-upload').addEventListener('click', () => {
+            uploadPreview.style.display = 'none';
+            dropzone.style.display = 'block';
+            fileInput.value = '';
+        });
+        
+        // Upload button action
+        document.getElementById('upload-new-version').addEventListener('click', () => {
+            document.querySelector('[data-tab="upload"]').click();
+        });
+        
+        // Confirm upload
+        document.getElementById('confirm-upload').addEventListener('click', () => {
+            alert('Phiên bản mới đã được tải lên thành công và sẵn sàng để so sánh!');
+            
+            // Switch to comparison tab
+            document.querySelector('[data-tab="compare"]').click();
+            
+            // Reset upload form
+            uploadPreview.style.display = 'none';
+            dropzone.style.display = 'block';
+            fileInput.value = '';
+        });
+    </script>
+</body>
+</html>
