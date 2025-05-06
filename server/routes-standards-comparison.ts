@@ -204,6 +204,26 @@ function compareContents(content1, content2) {
 
 export function registerStandardsComparisonRoutes(app: Express) {
   /**
+   * API endpoint for unified standards comparison
+   */
+  app.get('/api/standards/unified-comparison', isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      // This is a minimal endpoint returning success status
+      // Actual data is loaded through other API endpoints in the client
+      res.json({
+        success: true,
+        message: 'Unified comparison API ready'
+      });
+    } catch (error: any) {
+      console.error('Error in unified comparison API:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Lỗi khi xử lý yêu cầu so sánh'
+      });
+    }
+  });
+
+  /**
    * Upload a standard document for comparison
    */
   app.post('/api/standards/upload-for-comparison', isAuthenticated, upload.single('document'), async (req: Request, res: Response) => {
