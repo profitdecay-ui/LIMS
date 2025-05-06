@@ -17,23 +17,12 @@ import ProductManagementPage from "@/pages/product-management-page";
 import ProductPage from "@/pages/product-page";
 import FormulationManagementPage from "@/pages/formulation-management-page";
 import FormulationDetailPage from "@/pages/formulation-detail-page";
+
+// Unified Standards Page
 import StandardsPage from "@/pages/standards-page";
-import TempStandardsPage from "@/pages/temp-standards-page";
-import StandardsManagement from "@/pages/standards-management";
-import StandardImportPage from "@/pages/standard-import-page";
-import StandardNlpImportPage from "@/pages/standard-nlp-import";
-import StandardsManagementCRUD from "@/pages/standards-management-crud";
-import StandardsWizard from "@/pages/standards-crud-wizard";
-import StandardsTinyMceEditor from "@/pages/standards-tinymce-editor";
-import StandardsWizardSteps from "@/pages/standards-wizard-steps";
-import StandardsTabsEditor from "@/pages/standards-tabs-editor";
-import StandardsTabsEditorAdvanced from "@/pages/standards-tabs-editor-advanced";
-import StandardsTabsEditorQuill from "@/pages/standards-tabs-editor-quill";
-import StandardsCKEditor from "@/pages/standards-ckeditor";
-import StandardsSimpleEditor from "@/pages/standards-simple-editor";
-import StandardsDocumentViewer from "@/pages/standards-document-viewer";
-import StandardsDocumentUpload from "@/pages/standards-document-upload";
-// Import removed for the unified standards comparison page
+import StandardComparisonPage from "@/pages/standards-comparison";
+import StandardDetailPage from "@/pages/standards-detail";
+
 import InventoryPage from "@/pages/inventory-page";
 import ChemicalsPage from "@/pages/inventory/chemicals-page-simple";
 import ReferenceStandardsPage from "@/pages/inventory/reference-standards-page";
@@ -51,10 +40,7 @@ import ProfilePage from "@/pages/profile-page";
 import StabilityStudiesPage from "@/pages/stability-studies-page";
 import StabilityTimepointsPage from "@/pages/stability-timepoints-page";
 import ManageInventoryUsersPage from "@/pages/manage-inventory-users";
-import StandardEditorDemo from "@/pages/standard-editor-demo";
 import EnhancedTestWorkflowPage from "@/pages/enhanced-test-workflow";
-import StandardsEnhancedManagementPage from "@/pages/standards-enhanced-management";
-import UnifiedStandardsComparisonPage from "@/pages/unified-standards-comparison";
 
 function Router() {
   return (
@@ -68,19 +54,12 @@ function Router() {
       <ProtectedRoute path="/products/:id" component={ProductDetailPage} />
       <ProtectedRoute path="/formulation-management" component={FormulationManagementPage} />
       <ProtectedRoute path="/formulations/:id" component={FormulationDetailPage} />
-      <ProtectedRoute path="/standards" component={StandardsManagementCRUD} />
-      <ProtectedRoute path="/standards/wizard-new" component={StandardsWizardSteps} />
-      <ProtectedRoute path="/standards/import" component={StandardImportPage} />
-      <ProtectedRoute path="/standards/import-nlp" component={StandardNlpImportPage} />
-      <ProtectedRoute path="/standards/ckeditor" component={StandardsCKEditor} />
-      <ProtectedRoute path="/standards/simple-editor" component={StandardsSimpleEditor} />
-      <ProtectedRoute path="/standards/documents" component={StandardsDocumentViewer} />
-      <ProtectedRoute path="/standards/upload-document" component={StandardsDocumentUpload} />
-      <ProtectedRoute path="/standards/document-comparison" component={UnifiedStandardsComparisonPage} />
-      <ProtectedRoute path="/standards/advanced" component={StandardsDocumentViewer} />
-      <ProtectedRoute path="/standards-document-viewer" component={StandardsDocumentViewer} />
-      <ProtectedRoute path="/standards/:id" component={StandardsManagement} />
-      <ProtectedRoute path="/standards-old" component={StandardsManagement} />
+      
+      {/* Các trang tiêu chuẩn mới */}
+      <ProtectedRoute path="/standards" component={StandardsPage} />
+      <ProtectedRoute path="/standards/comparison" component={StandardComparisonPage} />
+      <ProtectedRoute path="/standards/:id" component={StandardDetailPage} />
+      
       <ProtectedRoute path="/inventory" component={InventoryPage} />
       <ProtectedRoute path="/inventory/chemicals" component={ChemicalsPage} />
       <ProtectedRoute path="/inventory/reference" component={ReferenceStandardsPage} />
@@ -98,9 +77,6 @@ function Router() {
       <ProtectedRoute path="/users" component={UsersPage} />
       <ProtectedRoute path="/settings" component={SettingsPage} />
       <ProtectedRoute path="/profile" component={ProfilePage} />
-      <ProtectedRoute path="/standard-editor-demo" component={StandardEditorDemo} />
-      <ProtectedRoute path="/standards/enhanced-management" component={StandardsEnhancedManagementPage} />
-      <ProtectedRoute path="/standards/unified-comparison" component={UnifiedStandardsComparisonPage} />
       <ProtectedRoute path="/test-workflow/enhanced" component={EnhancedTestWorkflowPage} />
       <Route>{() => <NotFound />}</Route>
     </Switch>
