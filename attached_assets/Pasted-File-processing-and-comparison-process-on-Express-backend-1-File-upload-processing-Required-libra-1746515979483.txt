@@ -1,0 +1,123 @@
+File processing and comparison process on Express backend
+1. File upload processing
+Required libraries:
+
+multer: Middleware that processes multipart/form-data, required for file upload
+express-validator: Check and validate input files
+
+What to do:
+
+File storage configuration: should be saved to a temporary folder or use cloud storage
+Filter file types: only accept .docx, .doc, .pdf
+File size limit: usually 5-10MB is suitable for office documents
+File naming: should use UUID + timestamp to ensure uniqueness
+
+2. Extract content from file
+With DOCX/DOC files:
+
+Best library: mammoth.js
+
+Advantages: Preserve document structure, support clear segmentation
+Can convert DOCX to structured HTML or pure text
+Supports handling styles and formatting elements
+
+Replacement library alternative:
+
+docx4js: Good for deep analysis of DOCX structure
+officegen: If you need 2-way (read/write) operations with Office files
+
+For PDF files:
+
+Best library: pdf.js-extract (server version of Mozilla's pdf.js)
+
+Advantages: Extract text with exact location, page information
+Can extract individual pages or entire documents
+
+Alternative library:
+
+pdfjs-dist: Original library from Mozilla, powerful but more complex
+pdf-parse: Simple, lightweight, but less customizable
+
+3. Normalize content after extraction
+To do:
+
+Segment text by headings, paragraphs, sections
+Remove unnecessary control characters and formatting
+Deal with extra spaces and line breaks
+Create a standardized structure (usually JSON) for both versions
+
+Structure processing approach:
+
+Regular expression analysis to identify sections, headings
+With headings standards such as Panadol, can create specific recognition rules:
+
+Main items: "1. Scope of application", "2. Composition", ...
+Subsections: "4.1 Physical properties", "4.2 Active ingredient content", ...
+
+4. Compare content
+Best comparison library:
+
+diff: Most popular library for comparing text by lines, words, characters
+jsdiff: Provides many comparison algorithms such as Myers, patience diff
+fast-diff: Optimized for performance with large documents
+
+Comparison strategy:
+
+Compare by structure:
+
+Compare each corresponding part (part 1 with part 1, part 2 with part 2)
+Detect completely added/deleted parts
+
+Compare details:
+
+Compare each sentence, each word for each corresponding part
+Mark words/phrases that have been added, deleted or modified
+
+5. Store comparison results
+Database:
+
+MongoDB: Good for storing data with complex, heterogeneous structures
+PostgreSQL/MySQL: If you need a close relationship between versions and advanced search
+
+Data structure:
+Standard {
+id: String,
+name: "Panadol",
+versions: [
+{
+versionNumber: "1.0",
+date: Date,
+file: {path, type},
+content: String, // standardized content
+structure: [] // parsed structure
+}
+],
+comparisons: [
+{
+oldVersionId: String,
+newVersionId: String,
+changes: [] // parsed change list
+}
+]
+}
+6. Performance improvements
+
+Asynchronous processing: Use queues like bull or bee-queue to process large files and compare
+Temporary results: Redis or memcached to cache parsed results
+Work separation: Separate upload, parse, and compare into separate steps
+
+7. Other supporting libraries:
+
+natural: Natural language processing to improve semantic comparison meaning
+cheerio: If you convert the text to HTML, this makes it easier to analyze
+pdfmake or html-pdf: Generate comparison reports as PDFs
+
+Summary of the main libraries to use:
+
+File upload & processing: multer, express-validator
+Extract content: mammoth.js (DOCX), pdf.js-extract (PDF)
+Text comparison: diff or jsdiff
+Database: mongoose (MongoDB) or sequelize (SQL)
+Asynchronous processing: bull (if needed)
+
+With this toolkit, you can build a complete and efficient document version comparison system on the Express platform.

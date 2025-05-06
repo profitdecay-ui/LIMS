@@ -5,8 +5,412 @@ import { formatDate } from '../client/src/lib/utils';
 import { isAuthenticated, allowPublicAccess } from './middleware';
 import path from 'path';
 import fs from 'fs';
+import multer from 'multer';
+import { v4 as uuidv4 } from 'uuid';
+import mammoth from 'mammoth';
+// Use dynamic import for pdf-parse
+import('pdf-parse').then(module => {
+    pdfParse = module.default;
+}).catch(err => {
+    console.warn('Warning: pdf-parse module could not be loaded:', err.message);
+});
+
+// Provide a fallback implementation
+let pdfParse: any = async () => ({ text: 'PDF extraction unavailable' });
+import * as diff from 'diff';
+
+// Định nghĩa các thư mục cho files
+// Sử dụng import.meta.url thay cho __dirname vì chúng ta đang sử dụng ESM
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+const UPLOAD_DIR = path.join(__dirname, '../uploads');
+const TEMP_DIR = path.join(__dirname, '../uploads/temp');
+
+// Đảm bảo thư mục tồn tại
+if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+if (!fs.existsSync(TEMP_DIR)) {
+    fs.mkdirSync(TEMP_DIR, { recursive: true });
+}
+
+// Cấu hình multer cho upload file
+const storage = multer.diskStorage({
+    destination: function(req, file, cb) {
+        cb(null, TEMP_DIR);
+    },
+    filename: function(req, file, cb) {
+        const fileExt = path.extname(file.originalname);
+        const fileName = `${uuidv4()}-${Date.now()}${fileExt}`;
+        cb(null, fileName);
+    }
+});
+
+const fileFilter = (req, file, cb) => {
+    // Chỉ chấp nhận các loại file văn bản
+    const allowedTypes = ['.doc', '.docx', '.pdf'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedTypes.includes(ext)) {
+        cb(null, true);
+    } else {
+        cb(new Error('Loại file không được hỗ trợ. Chỉ chấp nhận .doc, .docx, và .pdf'), false);
+    }
+};
+
+const upload = multer({
+    storage: storage,
+    fileFilter: fileFilter,
+    limits: {
+        fileSize: 10 * 1024 * 1024 // Giới hạn 10MB
+    }
+});
+
+// Hàm trích xuất nội dung từ file
+async function extractContent(filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    let content = '';
+    
+    try {
+        if (ext === '.pdf') {
+            const dataBuffer = fs.readFileSync(filePath);
+            const data = await pdfParse(dataBuffer);
+            content = data.text;
+        } else if (ext === '.docx' || ext === '.doc') {
+            const result = await mammoth.extractRawText({ path: filePath });
+            content = result.value;
+        }
+        
+        return content;
+    } catch (error) {
+        console.error(`Lỗi khi trích xuất nội dung file: ${error.message}`);
+        throw error;
+    }
+}
+
+// Hàm chuẩn hóa nội dung
+function normalizeContent(content) {
+    // Loại bỏ khoảng trắng thừa và các ký tự điều khiển
+    let normalized = content.replace(/\s+/g, ' ').trim();
+    
+    // Xử lý các định dạng tiêu đề thông thường
+    normalized = normalized.replace(/([0-9]+\.)\s*([A-Za-z])/g, '\n$1 $2');
+    
+    // Phân đoạn văn bản theo đoạn
+    const paragraphs = normalized.split('\n').filter(p => p.trim().length > 0);
+    
+    return paragraphs;
+}
+
+// Hàm phân tích cấu trúc
+function parseStructure(content) {
+    const structure = [];
+    const lines = content.split('\n');
+    
+    // Regex cho các tiêu đề thông thường trong tiêu chuẩn
+    const sectionRegex = /^([0-9]+)\.\s*(.*)/;
+    const subSectionRegex = /^([0-9]+\.[0-9]+)\s*(.*)/;
+    
+    let currentSection = null;
+    
+    for (const line of lines) {
+        const trimmedLine = line.trim();
+        if (!trimmedLine) continue;
+        
+        // Kiểm tra nếu là tiêu đề section
+        const sectionMatch = trimmedLine.match(sectionRegex);
+        if (sectionMatch && !trimmedLine.match(subSectionRegex)) {
+            currentSection = {
+                type: 'section',
+                number: sectionMatch[1],
+                title: sectionMatch[2],
+                content: '',
+                subSections: []
+            };
+            structure.push(currentSection);
+            continue;
+        }
+        
+        // Kiểm tra nếu là tiêu đề subsection
+        const subSectionMatch = trimmedLine.match(subSectionRegex);
+        if (subSectionMatch && currentSection) {
+            const subSection = {
+                type: 'subsection',
+                number: subSectionMatch[1],
+                title: subSectionMatch[2],
+                content: ''
+            };
+            currentSection.subSections.push(subSection);
+            continue;
+        }
+        
+        // Nếu không phải tiêu đề, thêm vào nội dung của section/subsection gần nhất
+        if (currentSection) {
+            if (currentSection.subSections.length > 0) {
+                const lastSubSection = currentSection.subSections[currentSection.subSections.length - 1];
+                lastSubSection.content += trimmedLine + ' ';
+            } else {
+                currentSection.content += trimmedLine + ' ';
+            }
+        }
+    }
+    
+    return structure;
+}
+
+// Hàm so sánh nội dung
+function compareContents(content1, content2) {
+    // So sánh toàn bộ văn bản
+    const textDiff = diff.diffWords(content1, content2);
+    
+    // So sánh từng dòng
+    const lines1 = content1.split('\n');
+    const lines2 = content2.split('\n');
+    const lineDiff = diff.diffLines(content1, content2);
+    
+    // Phân tích cấu trúc để so sánh từng phần
+    const structure1 = parseStructure(content1);
+    const structure2 = parseStructure(content2);
+    
+    // So sánh cấu trúc
+    const structureChanges = [];
+    
+    // Đếm số lượng thay đổi
+    const changes = {
+        added: textDiff.filter(d => d.added).reduce((sum, d) => sum + d.value.length, 0),
+        removed: textDiff.filter(d => d.removed).reduce((sum, d) => sum + d.value.length, 0),
+        total: content1.length + content2.length,
+        sections: {
+            added: structure2.length - structure1.length > 0 ? structure2.length - structure1.length : 0,
+            removed: structure1.length - structure2.length > 0 ? structure1.length - structure2.length : 0,
+            modified: 0
+        }
+    };
+    
+    return {
+        textDiff,
+        lineDiff,
+        changes,
+        structure1,
+        structure2,
+        structureChanges
+    };
+}
 
 export function registerStandardsComparisonRoutes(app: Express) {
+  /**
+   * Upload a standard document for comparison
+   */
+  app.post('/api/standards/upload-for-comparison', isAuthenticated, upload.single('document'), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Không có file nào được tải lên'
+        });
+      }
+
+      const { code, version, standardId } = req.body;
+      
+      if (!code || !version) {
+        // Xóa file tạm nếu thông tin không đầy đủ
+        if (req.file.path && fs.existsSync(req.file.path)) {
+          fs.unlinkSync(req.file.path);
+        }
+        
+        return res.status(400).json({
+          success: false,
+          message: 'Vui lòng cung cấp mã và phiên bản tiêu chuẩn'
+        });
+      }
+
+      // Trích xuất nội dung file
+      const content = await extractContent(req.file.path);
+      
+      // Chuẩn hóa nội dung
+      const normalizedContent = normalizeContent(content).join('\n');
+      
+      // Phân tích cấu trúc
+      const structure = parseStructure(normalizedContent);
+      
+      // Tạo thư mục lưu trữ chính thức nếu cần
+      const standardDir = path.join(UPLOAD_DIR, 'standards', code);
+      if (!fs.existsSync(standardDir)) {
+        fs.mkdirSync(standardDir, { recursive: true });
+      }
+      
+      // Di chuyển file từ thư mục tạm sang thư mục lưu trữ chính thức
+      const fileExt = path.extname(req.file.originalname);
+      const finalFileName = `${code}-${version}${fileExt}`;
+      const finalFilePath = path.join(standardDir, finalFileName);
+      
+      fs.copyFileSync(req.file.path, finalFilePath);
+      fs.unlinkSync(req.file.path); // Xóa file tạm
+      
+      // Lưu thông tin vào database nếu standard ID đã có sẵn
+      if (standardId) {
+        const standard = db.prepare(`
+          SELECT * FROM standards WHERE id = ?
+        `).get(standardId);
+        
+        if (!standard) {
+          return res.status(404).json({
+            success: false,
+            message: 'Không tìm thấy tiêu chuẩn với ID cung cấp'
+          });
+        }
+        
+        // Kiểm tra xem đã có document cho standard này chưa
+        const existingDoc = db.prepare(`
+          SELECT * FROM standard_documents 
+          WHERE code = ? AND version = ?
+        `).get(code, version);
+        
+        if (existingDoc) {
+          // Cập nhật document hiện có
+          db.prepare(`
+            UPDATE standard_documents 
+            SET file_path = ?, file_name = ?, file_size = ?, file_type = ?, content_text = ?
+            WHERE code = ? AND version = ?
+          `).run(
+            finalFilePath,
+            req.file.originalname,
+            req.file.size,
+            req.file.mimetype,
+            normalizedContent,
+            code, 
+            version
+          );
+        } else {
+          // Thêm document mới
+          db.prepare(`
+            INSERT INTO standard_documents 
+            (code, version, name, file_path, file_name, file_size, file_type, uploaded_at, content_text)
+            VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), ?)
+          `).run(
+            code,
+            version,
+            standard.name || '',
+            finalFilePath,
+            req.file.originalname,
+            req.file.size,
+            req.file.mimetype,
+            normalizedContent
+          );
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: 'File đã được tải lên thành công',
+        fileInfo: {
+          originalName: req.file.originalname,
+          fileName: finalFileName,
+          filePath: finalFilePath,
+          fileSize: req.file.size,
+          fileType: req.file.mimetype
+        },
+        content: {
+          length: normalizedContent.length,
+          preview: normalizedContent.substring(0, 200) + '...',
+          structure: structure
+        }
+      });
+    } catch (error: any) {
+      console.error('Error uploading standard document:', error);
+      
+      // Xóa file tạm nếu có lỗi
+      if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Lỗi khi tải lên tài liệu tiêu chuẩn'
+      });
+    }
+  });
+  
+  /**
+   * Compare two document files directly
+   */
+  app.post('/api/standards/compare-documents', isAuthenticated, upload.array('documents', 2), async (req: Request, res: Response) => {
+    try {
+      const files = req.files as Express.Multer.File[];
+      
+      if (!files || files.length !== 2) {
+        return res.status(400).json({
+          success: false,
+          message: 'Phải tải lên đúng 2 file để so sánh'
+        });
+      }
+      
+      // Trích xuất nội dung từ các file
+      const content1 = await extractContent(files[0].path);
+      const content2 = await extractContent(files[1].path);
+      
+      // Chuẩn hóa nội dung
+      const normalizedContent1 = normalizeContent(content1).join('\n');
+      const normalizedContent2 = normalizeContent(content2).join('\n');
+      
+      // So sánh nội dung
+      const comparisonResult = compareContents(normalizedContent1, normalizedContent2);
+      
+      // Xóa các file tạm sau khi xử lý xong
+      files.forEach(file => {
+        if (file.path && fs.existsSync(file.path)) {
+          fs.unlinkSync(file.path);
+        }
+      });
+      
+      res.json({
+        success: true,
+        comparison: comparisonResult,
+        files: [
+          {
+            fileName: files[0].originalname,
+            fileSize: files[0].size,
+            fileType: files[0].mimetype
+          },
+          {
+            fileName: files[1].originalname,
+            fileSize: files[1].size,
+            fileType: files[1].mimetype
+          }
+        ],
+        summary: {
+          totalChanges: comparisonResult.changes.added + comparisonResult.changes.removed,
+          addedContent: comparisonResult.changes.added,
+          removedContent: comparisonResult.changes.removed,
+          sectionsAdded: comparisonResult.changes.sections.added,
+          sectionsRemoved: comparisonResult.changes.sections.removed
+        }
+      });
+    } catch (error: any) {
+      console.error('Error comparing documents:', error);
+      
+      // Xóa các file tạm nếu có lỗi
+      if (req.files) {
+        const files = req.files as Express.Multer.File[];
+        files.forEach(file => {
+          if (file.path && fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+        });
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Lỗi khi so sánh tài liệu'
+      });
+    }
+  });
+
   /**
    * Get comparison data for standards by product
    */
