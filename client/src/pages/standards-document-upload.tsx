@@ -191,13 +191,28 @@ export function StandardsDocumentUpload() {
         productId: null // This could be set based on analysis if available
       };
       
-      // Create the standard
-      const response = await fetch('/api/standards', {
+      // Create document for the standard
+      const documentData = {
+        code: code,
+        name: title,
+        version: 'v1.0',
+        productId: null, // This could be set based on analysis if available
+        filePath: uploadedFileInfo.path,
+        fileName: uploadedFileInfo.originalname,
+        fileType: uploadedFileInfo.mimetype,
+        fileSize: uploadedFileInfo.size,
+        contentText: uploadedContent,
+        description: analyzedData?.content?.details?.substring(0, 200) || 'Tài liệu tiêu chuẩn',
+        status: 'draft'
+      };
+      
+      // Create the standard document
+      const response = await fetch('/api/standards/documents', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(standardData),
+        body: JSON.stringify(documentData),
       });
       
       if (!response.ok) {
@@ -211,8 +226,19 @@ export function StandardsDocumentUpload() {
         description: `Đã tạo tiêu chuẩn mới: ${title}`,
       });
       
-      // Navigate to the standards list
-      setLocation('/standards');
+      // If this is a new version and comparison is available, go to comparison page
+      if (result.isNewVersion && result.comparisonAvailable && result.comparisonUrl) {
+        toast({
+          title: "Phiên bản mới",
+          description: `Đây là phiên bản mới của một tiêu chuẩn đã tồn tại. Đang chuyển hướng đến trang so sánh...`,
+        });
+        
+        // Navigate to comparison page
+        setLocation(result.comparisonUrl);
+      } else {
+        // Navigate to the standards list
+        setLocation('/standards');
+      }
     } catch (error: any) {
       console.error('Error creating standard:', error);
       toast({

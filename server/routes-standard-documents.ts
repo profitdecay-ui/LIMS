@@ -328,16 +328,28 @@ export function registerStandardDocumentRoutes(app: Express) {
       const db = await storage.getDB();
       
       // Check if a document with the same code already exists
-      const existingDocument = db.prepare(`
-        SELECT id FROM standard_documents
+      const existingDocuments = db.prepare(`
+        SELECT id, version FROM standard_documents
         WHERE code = ?
-      `).get(code);
+        ORDER BY uploaded_at DESC
+      `).all(code);
       
-      if (existingDocument) {
-        return res.status(400).json({
-          success: false,
-          message: 'A document with this code already exists'
-        });
+      let previousVersionId = null;
+      let isNewVersion = false;
+      
+      if (existingDocuments && existingDocuments.length > 0) {
+        // This is a new version of an existing standard
+        isNewVersion = true;
+        previousVersionId = existingDocuments[0].id;
+        
+        // Check if this exact version already exists
+        const exactVersionExists = existingDocuments.some(doc => doc.version === version);
+        if (exactVersionExists) {
+          return res.status(400).json({
+            success: false,
+            message: `Version ${version} already exists for standard code ${code}`
+          });
+        }
       }
       
       // Extract content from file if available
@@ -390,25 +402,42 @@ export function registerStandardDocumentRoutes(app: Express) {
         contentText
       );
       
+      const newDocumentId = result.lastInsertRowid;
+      
       // Log the activity
       await storage.createActivityLog({
         userId: req.user!.id,
         action: 'CREATE',
         entityType: 'standard_document',
         details: {
-          documentId: result.lastInsertRowid as number,
+          documentId: newDocumentId as number,
           code,
           name,
           version,
-          fileName
+          fileName,
+          isNewVersion
         }
       });
       
-      res.status(201).json({
-        success: true,
-        message: 'Standard document created successfully',
-        documentId: result.lastInsertRowid
-      });
+      // If this is a new version of an existing standard document, include comparison info
+      if (isNewVersion && previousVersionId) {
+        res.status(201).json({
+          success: true,
+          message: 'New standard version created successfully',
+          documentId: newDocumentId,
+          isNewVersion: true,
+          previousVersionId,
+          comparisonUrl: `/standards/document-comparison?doc1=${previousVersionId}&doc2=${newDocumentId}`,
+          comparisonAvailable: true
+        });
+      } else {
+        res.status(201).json({
+          success: true,
+          message: 'Standard document created successfully',
+          documentId: newDocumentId,
+          isNewVersion: false
+        });
+      }
     } catch (error: any) {
       console.error('Error creating standard document:', error);
       res.status(500).json({
