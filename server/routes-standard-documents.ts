@@ -15,6 +15,49 @@ import { diffChars, diffWords, diffLines } from 'diff';
 import * as textract from 'textract';
 import mammoth from 'mammoth';
 
+interface DocumentInfo {
+  id: number;
+  version: string;
+  fileName: string;
+  fileSize: number;
+  uploadedAt: string;
+}
+
+interface DiffPart {
+  value: string;
+  added?: boolean;
+  removed?: boolean;
+}
+
+interface DiffStats {
+  added: number;
+  removed: number;
+  unchanged: number;
+  total: number;
+  addedPercentage: string | number;
+  removedPercentage: string | number;
+  unchangedPercentage: string | number;
+}
+
+interface DocumentComparison {
+  document1: DocumentInfo;
+  document2: DocumentInfo;
+  charDiff: DiffPart[];
+  wordDiff: DiffPart[];
+  lineDiff: DiffPart[];
+  stats: {
+    characters: DiffStats;
+    words: DiffStats;
+    lines: DiffStats;
+  };
+  summary: {
+    addedLines: number;
+    removedLines: number;
+    totalChangedLines: number;
+  };
+  status: string;
+}
+
 // Fix for __dirname in ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
